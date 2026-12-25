@@ -1,0 +1,32 @@
+const h=require('../hesap.js');const near=(a,b,e=1e-6)=>{if(Math.abs(a-b)>e)throw Error(a+' != '+b);console.log('ok',b)};
+// boru: elle: h=1.9+0.1=2.0 sabit (et 0), B=1, od 0.3, yatak .1 gömlek .3 → bölge .7 m², boru .0706858
+const b={mod:'kot',cap:'300',et:'0',en:'1',yatak:'10',gomlek:'30',sev:'0',boy:'6',fire:'0',kabar:'25',rows:[{z:'-1',a:'-2,9'},{l:'50',z:'-1',a:'-2,9'}]};
+let r=h.boruHesap(b);near(r.t.kazi,100);near(r.t.gomlek,50*(.7-Math.PI*.0225));near(r.t.geri,65);near(r.t.adet,9);near(r.t.fazla,43.75);near(r.t.minOrtu,1.6);
+b.sev='0,5';near(h.boruHesap(b).t.kazi,200);
+near(h.kabloHesap({fire:'10',makara:'500',rows:[{l:'100',dik:'4',pay:'3',adet:'4',tip:'x'}]}).L,484);
+r=h.hacimHesap({yogA:'2,4',yogT:'2,2',rows:[{tip:'asfalt',l:'320',b:'7',h:'6'}]});near(r.top.asfalt.ton,322.56);
+const k={rs:'4,250',son:'4,612',dagit:'hayir',rows:[['G','1,525'],['O','1,310','4,400'],['I','1,118'],['G','1,406'],['O','1,532'],['I','1,454']].map(([t,v,pk])=>({t,v,pk}))};
+r=h.kotHesap(k);near(r.out[1].kot,4.465);near(r.out[1].fark,.065);near(r.out[1].oku,1.375);near(r.son,4.609);near(r.hata,-.003);
+k.dagit='evet';r=h.kotHesap(k);near(r.out[5].kot,4.612);near(r.out[2].kot,4.6585);near(r.out[3].kot,4.6585);near(r.out[1].fark,r.out[1].kot-4.4);near(r.out[1].oku-1.31,r.out[1].fark);
+const p={R:'2',C:'2',dx:'10',dy:'10',mod:'duz',pk:'1',z:{'0_0':'2','0_1':'2','1_0':'0','1_1':'0'}};
+r=h.planHesap(p);near(r.kazi,25);near(r.dolgu,25);near(r.denge,1);
+Object.assign(p,{pk:'0'});near(h.planHesap(p).kazi,100);
+Object.assign(p,{mod:'egim',pk:'2',ey:'-20'});r=h.planHesap(p);near(r.kazi+r.dolgu,0);near(r.denge,2);
+let e=h.egri({...p,mod:'duz'},.5);for(const s of e)near(s[1],1-s[4]/2,1e-3);
+near(h.N('1.234,5'),1234.5);near(h.N('-2.9'),-2.9);if(!isNaN(h.N('1a')))throw 1;
+let v=h.bakis(0,45,0),q=h.yerNokta(v,1.5);near(q.m,1.5);near(q.x,0);near(q.y,1.5);
+q=h.yerNokta(h.bakis(270,60,0),1.5);near(q.x,1.5*Math.tan(Math.PI/3));near(q.y,0); // alpha 270 = doğu
+q=h.yerNokta(h.bakis(0,0,-45),1.5);near(q.x,1.5);near(q.y,0); // yan tutuş: ekran sola eğik, arka kamera doğuya
+near(h.yerNokta(h.bakis(0,45,0),1.5,90).x,1.5);
+let w=h.utm(32.8872,13.1913);near(w.E,330812.48875812377,.01);near(w.N,3640232.3432233287,.01);w=h.utm(32.1167,20.0686);near(w.E,412134.2085664476,.01);near(w.N,3553750.834345931,.01);
+for(const s of['32.8872, 13.1913','32,8872 13,1913','32,8872, 13,1913','32°53\'13.92" N 13°11\'28.68" E','32°53′13,92″ K  13°11′28,68″ D']){const c=h.koor(s);near(c.a,32.8872,1e-6);near(c.b,13.1913,1e-6)}
+near(h.koor('330812,49 3640232,34').b,3640232.34);
+const k0=h.koor('32.8872, 13.1913'),k1=h.yerKoor(k0,100,50),f=h.farkM(k0,k1);near(f.x,100,1e-3);near(f.y,50,1e-3);
+const a0=h.utm(k0.a,k0.b),a1=h.utm(k1.a,k1.b);near(Math.hypot(a1.E-a0.E,a1.N-a0.N),Math.hypot(100,50),.05);
+const g={k0:'',men:'2',mder:'2',mdis:'1',mtab:'10',kabar:'0',fiyat:{'Menhol|adet':'100'},hatlar:[{id:'a',tur:'boru',cap:'300',en:'1',der:'2',yatak:'10',gomlek:'30',boy:'6',fire:'0'},{id:'b',tur:'kablo',ad:'k',tip:'X',adet:'2',koruma:'0',en:'0,5',der:'1',kum:'20',pay:'1',fire:'0'},{id:'c',tur:'alan',mal:'asfalt',kal:'5',yog:'2,4'}],
+rows:[['a','menhol',0,0],['a','nokta',30,0],['a','menhol',30,40],['b','menhol',30,40],['b','direk',30,50],['c','nokta',0,0],['c','nokta',10,0],['c','nokta',10,10],['c','nokta',0,10]].map(([hh,tip,x,y],i)=>({id:i,h:hh,tip,n:'n'+i,x:''+x,y:''+y}))};
+const z=h.guzHesap(g),m=k=>z.kesif.find(q=>q.k===k)?.mik;
+near(m('Boru Ø300|m'),70);near(m('Dirsek Ø300|adet'),1);near(m('Menhol|adet'),2);near(m('Kablo X|m'),24);near(m('Asfalt (5 cm)|ton'),12);near(m('Kazı|m³'),140+5+16);near(m('Direk|adet'),1);near(z.tutar,200);near(m('Geri dolgu (kazıdan)|m³'),70*1.3+4+2*(8-.4-Math.PI/4*1.9));
+
+{const u=h.utm(32.8872,13.1913),b=h.utmTers(u.E,u.N,13);near(b.a,32.8872,1e-8);near(b.b,13.1913,1e-8);
+const K=h.koor('32.8872, 13.1913'),R=30*Math.PI/180,kon=(x,y)=>({x,y,...h.yerKoor(K,.05*(Math.cos(R)*x+Math.sin(R)*y)+7,.05*(Math.sin(R)*x-Math.cos(R)*y)+9)}),o=h.fotoOturt(K,[kon(100,200),kon(3000,2500)]);near(o.m,.05,1e-6);near(o.sr*1000+o.si*50+o.tx,.05*(Math.cos(R)*1000+Math.sin(R)*50)+7,1e-3);near(o.si*1000-o.sr*50+o.ty,.05*(Math.sin(R)*1000-Math.cos(R)*50)+9,1e-3);}
