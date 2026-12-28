@@ -225,11 +225,13 @@ function cokMesafe(A, B) { // iki dışbükey dörtgenin arası; üst üsteyse 0
 function yerBozuk(nes, en, boy, ara, kenar, P) {
   const K = nes.map(n => kose(n, en, boy)), kotu = new Set(), cap = Math.hypot(en, boy) + ara;
   nes.forEach((n, i) => {
-    if (P.length > 2) { const ic = K[i].every(k => { let m = Infinity; P.forEach((a, j) => { m = Math.min(m, izdusum(k.x, k.y, a, P[(j + 1) % P.length]).m); }); return icinde(k, P) ? m > kenar - .02 : m < .02 && kenar < .02; }) && P.every(p => { const r = -n.a * Math.PI / 180, dx = p.x - n.x, dy = p.y - n.y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) > en / 2 + kenar - .02 || Math.abs(v) > boy / 2 + kenar - .02; }); if (!ic) kotu.add(i); }
+    if (P.length > 2) { const ic = K[i].every(k => { let m = Infinity; P.forEach((a, j) => { m = Math.min(m, izdusum(k.x, k.y, a, P[(j + 1) % P.length]).m); }); return icinde(k, P) ? m > kenar - .02 : m < .02 && kenar < .02; }) && P.every(p => { const r = -n.a * Math.PI / 180, dx = p.x - n.x, dy = p.y - n.y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) > en / 2 + kenar - .02 || Math.abs(v) > boy / 2 + kenar - .02; }); if (!ic && biner(kose(n, en - .04, boy - .04), P)) kotu.add(i); }
     for (let j = 0; j < i; j++) if (Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < cap && (() => { const m = cokMesafe(K[i], K[j]); return m < .02 ? kotuUst(n, nes[j], en, boy) : m < ara - .02; })()) { kotu.add(i); kotu.add(j); }
   });
   return kotu;
 }
+// nesne alan sınırının üstünde mi (bir kısmı içeride, bir kısmı dışarıda)
+const biner = (K, P) => { const a = K.filter(k => icinde(k, P)).length; return (a > 0 && a < 4) || P.some(p => icinde(p, K)) || K.some((k, i) => P.some((p, j) => kes2(k, K[(i + 1) % 4], p, P[(j + 1) % P.length]))); };
 // sıfıra sıfır değme her zaman serbest, üst üste binme değil
 const kotuUst = (a, b, en, boy) => cokMesafe(kose(a, en - .04, boy - .04), kose(b, en - .04, boy - .04)) === 0;
 // Otomatik dizme. Her açıda alan sıralara bölünür, sıralar iki yönden biriyle doldurulur; en çok adet veren düzen seçilir.
@@ -282,7 +284,7 @@ function guzHesap(d) {
     const { t, p, kol } = o;
     if (t.tur === 'yer') {
       o.A = p.length > 2 ? Math.abs(p.reduce((s, q, i) => { const w = p[(i + 1) % p.length]; return s + q.x * w.y - w.x * q.y; }, 0)) / 2 : 0; o.nes = t.nes || [];
-      o.bozuk = yerBozuk(o.nes, N0(t.en), N0(t.boy), N0(t.ara), N0(t.kenar), p); ekle(YR, `${t.nesne || 'Nesne'} ${t.en}×${t.boy} m`, o.nes.length, 'adet');
+      o.bozuk = yerBozuk(o.nes, N0(t.en), N0(t.boy), 0, 0, p); ekle(YR, `${t.nesne || 'Nesne'} ${t.en}×${t.boy} m`, o.nes.length, 'adet');
       return o;
     }
     if (t.tur === 'alan') {
@@ -318,7 +320,7 @@ function guzHesap(d) {
   { // farklı alanlardaki nesneler de üst üste binmemeli
     const T = hatlar.filter(o => o.nes?.length).map(o => ({ o, en: N0(o.t.en), boy: N0(o.t.boy) }));
     for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) { const A = T[i], B = T[j], cap = (Math.hypot(A.en, A.boy) + Math.hypot(B.en, B.boy)) / 2; A.o.nes.forEach((n, k) => B.o.nes.forEach((m, l) => { if (Math.abs(n.x - m.x) < cap && Math.abs(n.y - m.y) < cap && cokMesafe(kose(n, A.en - .04, A.boy - .04), kose(m, B.en - .04, B.boy - .04)) === 0) { A.o.bozuk.add(k); B.o.bozuk.add(l); } })); }
-    for (const { o } of T) if (o.bozuk.size) uyari.push(`${o.t.ad}: ${o.bozuk.size} nesne alan dışında, üst üste veya aralığı az; haritada kırmızı görünür.`);
+    for (const { o } of T) if (o.bozuk.size) uyari.push(`${o.t.ad}: ${o.bozuk.size} nesne üst üste veya alandan taşıyor, haritada kırmızı görünür.`);
   }
   for (const P of parca.values()) {
     if (!P.boylar.length) { ekle(BK, P.ad + ' boru', P.l.reduce((a, b) => a + b, 0), 'm'); continue; }

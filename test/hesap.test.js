@@ -58,3 +58,5 @@ for(const a of[0,30,47,13.7]){const P=h.kose({x:12.345,y:-7.891,a},25,15).map(p=
 
 // ayrı alanlardaki nesneler üst üste binerse ikisi de işaretlenir; bitişikse sorun yok
 {const H=(id,x)=>({id,tur:'yer',ad:id,nesne:'K',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x,y:0,a:0}]}),S=x=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[H('a',0),H('b',x)],rows:[]}).hatlar.map(o=>o.bozuk.size).join();if(S(1)!=='1,1'||S(3)!=='0,0')throw Error('üst üste '+S(1)+' '+S(3));}
+// aralık seçilenden az diye nesne kırmızı olmaz; yalnız üst üste binen ve alandan taşan
+{const S=(y,rows=[])=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'K',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x:0,y:0,a:0},{x:0,y,a:0},{x:9,y:0,a:20}]}],rows}).hatlar[0].bozuk.size;if(S(7.26)!==0||S(6.5)!==2)throw Error('aralık '+S(7.26)+' '+S(6.5));}
