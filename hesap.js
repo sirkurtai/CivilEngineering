@@ -194,22 +194,40 @@ const mBoy = la => { const p = la * Math.PI / 180, w = 1 - .00669438 * Math.sin(
 function farkM(k0, k) { if (!k0 || !k || !k0.ll !== !k.ll) return null; if (!k.ll) return { x: k.a - k0.a, y: k.b - k0.b }; const [n, e] = mBoy((k0.a + k.a) / 2); return { x: (k.b - k0.b) * e, y: (k.a - k0.a) * n }; }
 function yerKoor(k0, x, y) { if (!k0) return null; if (!k0.ll) return { a: k0.a + x, b: k0.b + y }; const n = mBoy(k0.a)[0], a = k0.a + y / n; return { ll: 1, a, b: k0.b + x / mBoy((k0.a + a) / 2)[1] }; }
 const koorYaz = k => !k ? '' : k.ll ? k.a.toFixed(6) + ', ' + k.b.toFixed(6) : F(k.a) + ' / ' + F(k.b);
+// Kot ve eğim. z: zemin, ak: akar kot, h: hendek derinliği. Ana hat çizildiği yönde akar; tali hat ana hatta doğru akar.
+// Eğim yazılıysa akar kot ondan, boşsa sabit hendek derinliğinden bulunur. Aradaki eksik zemin kotu komşulardan tahmin edilir.
+function kotEgim(boru, anaBul) {
+  const ara = (a, k) => a.p0[k] + (a.p1[k] - a.p0[k]) * a.t, sirali = [...boru.filter(o => o.t.sinif !== 'tali'), ...boru.filter(o => o.t.sinif === 'tali')];
+  for (const { t, kol } of sirali) kol.forEach((p, ki) => {
+    const ya = N0(t.yatak) / 100, der = N0(t.der), eg = N(t.egim) / 100, tali = t.sinif === 'tali'; let s = 0;
+    p.forEach((q, i) => { s += i ? q.l : 0; q.s = s; q.z = q.nk.z; q.tah = 0; q.gps = !isNaN(q.z) && q.nk.zk === 'gps'; if (isNaN(q.z) && tali && q.tip === 'catal') { const a = anaBul(q.x, q.y); if (a?.m < .3) { q.z = ara(a, 'z'); q.tah = 1; q.gps = a.p0.gps || a.p1.gps; } } });
+    const b = p.filter(q => !isNaN(q.z)); p.forEach(q => { if (!isNaN(q.z)) return; const l = b.filter(k => k.s < q.s).at(-1), r = b.find(k => k.s > q.s); if (l && r) { q.z = l.z + (r.z - l.z) * (q.s - l.s) / (r.s - l.s); q.tah = 1; q.gps = l.gps || r.gps; } });
+    if (tali && !isNaN(eg)) {
+      const a1 = anaBul(p.at(-1).x, p.at(-1).y), a0 = anaBul(p[0].x, p[0].y), son = a1?.m < .3, a = son ? a1 : a0?.m < .3 ? a0 : null, k = a ? ara(a, 'ak') : NaN, sb = son ? p.at(-1).s : 0;
+      p.forEach(q => { q.ak = k + eg * Math.abs(q.s - sb); }); if (a && (a.p0.gps || a.p1.gps)) p.gps = 1;
+    } else if (!isNaN(eg)) { const b0 = ki === 0 && !isNaN(N(t.bak)) ? N(t.bak) : p[0].z - der + ya; p.forEach(q => { q.ak = b0 - eg * q.s; }); }
+    else p.forEach(q => { q.ak = q.z - der + ya; });
+    p.forEach((q, i) => { q.h = q.z - q.ak + ya; if (i) { q.zeg = (p[i - 1].z - q.z) / q.l * 100; q.beg = (p[i - 1].ak - q.ak) / q.l * 100; } });
+    p.kesin = !p.gps && p.every(q => q.h > 0 && !q.gps);
+  });
+}
 // Güzergâh: noktalar satır sırasıyla hatlara bağlıdır; aynı yerdeki noktalar (ortak menhol) bir kez sayılır
 function guzHesap(d) {
   const nok = new Map(), say = {}, L = new Map(), k0 = koor(d.k0);
   const ekle = (grup, ad, mik, bir) => { if (!(mik > 1e-9)) return; const k = ad + '|' + bir, o = L.get(k) || { k, grup, ad, bir, mik: 0 }; o.mik += mik; L.set(k, o); };
   const BK = 'Boru ve kablo', MN = 'Menhol ve parçalar', KZ = 'Kazı ve dolgu', UY = 'Üst yapı', uyari = []; let kazi = 0, geri = 0, bant = 0;
-  for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id }); else if (p.tip === 'nokta') p.tip = r.tip; }
+  for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id, z: N(r.z), zk: r.zk, ze: r.ze }); else { if (p.tip === 'nokta') p.tip = r.tip; if (isNaN(p.z) && !isNaN(N(r.z))) Object.assign(p, { z: N(r.z), zk: r.zk, ze: r.ze }); } }
   const parca = new Map(), ozet = { ana: 0, tali: 0, kol: 0 }; // aynı cins, çap ve boydaki borular birlikte kesilir
   const hatlar = d.hatlar.map(t => {
-    const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip }; if (!kol.length || (t.tur !== 'alan' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
+    const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip, nk: nok.get(r.x + '|' + r.y) }; if (!kol.length || (t.tur !== 'alan' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
     const p = kol.flat(), o = { t, p, kol, L: 0, A: NaN };
     kol.forEach(p => p.forEach((q, i) => { if (i) { q.l = Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y); o.L += q.l; } }));
     return o;
   });
   const boru = hatlar.filter(o => o.t.tur === 'boru'), analar = boru.filter(o => o.t.sinif !== 'tali'), catal = [...nok.values()].filter(q => q.tip === 'catal');
   // çatalın oturduğu ana hat
-  const anaBul = (x, y) => { let e = null; for (const o of analar) for (const p of o.kol) for (let i = 1; i < p.length; i++) { const z = izdusum(x, y, p[i - 1], p[i]); if (!e || z.m < e.m) e = { ...z, o }; } return e; };
+  const anaBul = (x, y) => { let e = null; for (const o of analar) for (const p of o.kol) for (let i = 1; i < p.length; i++) { const z = izdusum(x, y, p[i - 1], p[i]); if (!e || z.m < e.m) e = { ...z, o, p0: p[i - 1], p1: p[i] }; } return e; };
+  kotEgim(boru, anaBul); const gpsN = [...nok.values()].filter(q => q.zk === 'gps' && !isNaN(q.z)); if (gpsN.length) uyari.push(`${gpsN.length} noktanın kotu GPS'ten, hata ±${F(Math.max(...gpsN.map(q => N0(q.ze) || 5)), 0)} m olabilir. Bu kotlar eğim ve kazı hesabı için yeterli değil, yalnız fikir verir. Kesin hesap için nivo kotunu yaz.`);
   hatlar.forEach(o => {
     const { t, p, kol } = o;
     if (t.tur === 'alan') {
@@ -223,17 +241,17 @@ function guzHesap(d) {
       const tali = t.sinif === 'tali', boylar = boyOku(t.boy), ad = `${t.cins || 'Boru'} Ø${t.cap}`, pk = ad + '|' + boylar.join(';'), P = parca.get(pk) || { ad, boylar, l: [], hat: new Map() }; parca.set(pk, P);
       ozet[tali ? 'tali' : 'ana'] += o.L; if (tali) ozet.kol += kollar.length; if (!boylar.length) uyari.push(`${t.ad}: boru boyunu yaz.`); o.parca = [];
       for (const p of kollar) {
-        const r = boruHesap({ mod: 'derinlik', ...t, sev: t.sev || '0', kabar: '0', rows: p.map((q, i) => ({ n: q.n, h: t.der, l: i ? q.l : '' })) });
+        const r = boruHesap({ mod: 'derinlik', ...t, sev: t.sev || '0', kabar: '0', rows: p.map((q, i) => ({ n: q.n, h: p.kesin ? q.h : t.der, l: i ? q.l : '' })) });
         ekle(KZ, 'Yatak ve gömlek kumu', r.t.gomlek, 'm³'); kazi += r.t.kazi; geri += r.t.geri; uyari.push(...r.uyari.map(u => t.ad + ': ' + u.replace(/^.*?: /, '')));
         let l = 0; const kes = () => { if (l > 0) o.parca.push(l); l = 0; };
         for (let i = 1; i < p.length; i++) {
           // ana hat, üstündeki çatallarda kesilir
-          const c = tali ? [] : catal.map(q => izdusum(q.x, q.y, p[i - 1], p[i])).filter(z => z.m < .3 && z.t * p[i].l > .02 && (1 - z.t) * p[i].l > .02).map(z => z.t).sort((a, b) => a - b); let t0 = 0; for (const z of c) { l += (z - t0) * p[i].l; kes(); t0 = z; } l += (1 - t0) * p[i].l;
+          const c = tali || d.sistem === 'temiz' ? [] : catal.map(q => izdusum(q.x, q.y, p[i - 1], p[i])).filter(z => z.m < .3 && z.t * p[i].l > .02 && (1 - z.t) * p[i].l > .02).map(z => z.t).sort((a, b) => a - b); let t0 = 0; for (const z of c) { l += (z - t0) * p[i].l; kes(); t0 = z; } l += (1 - t0) * p[i].l;
           if (i === p.length - 1) { kes(); break; }
           let f = 0; { const a = Math.atan2(p[i].y - p[i - 1].y, p[i].x - p[i - 1].x), b = Math.atan2(p[i + 1].y - p[i].y, p[i + 1].x - p[i].x); f = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI; }
-          if (['nokta', 'catal', 'bina'].includes(p[i].tip) && f > 8) { ekle(MN, `Dirsek Ø${t.cap}`, 1, 'adet'); kes(); } else if (p[i].tip !== 'nokta') kes();
+          if (['nokta', 'catal', 'bina'].includes(p[i].tip) && f > 8) { ekle(MN, `Dirsek Ø${t.cap}`, 1, 'adet'); kes(); } else if (p[i].tip !== 'nokta' && !(d.sistem === 'temiz' && p[i].tip === 'catal')) kes();
         }
-        if (tali) for (const q of [p[0], p.at(-1)]) if (q.tip === 'catal') { const a = anaBul(q.x, q.y); if (a?.m < .3) ekle(MN, `Çatal (Y) Ø${a.o.t.cap}/${t.cap}`, 1, 'adet'); else { ekle(MN, `Çatal (Y) Ø?/${t.cap}`, 1, 'adet'); uyari.push(`${q.n}: ana hattın üstünde değil, yerini kontrol et.`); } }
+        if (tali) for (const q of [p[0], p.at(-1)]) if (q.tip === 'catal') { const a = anaBul(q.x, q.y); const ca = d.sistem === 'temiz' ? 'Priz kolye' : 'Çatal (Y)'; if (a?.m < .3) ekle(MN, `${ca} Ø${a.o.t.cap}/${t.cap}`, 1, 'adet'); else { ekle(MN, `${ca} Ø?/${t.cap}`, 1, 'adet'); uyari.push(`${q.n}: ana hattın üstünde değil, yerini kontrol et.`); } }
       }
       P.l.push(...o.parca);
     } else {

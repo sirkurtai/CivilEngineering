@@ -1,5 +1,5 @@
 {
-const SURUM = '1.3';
+const SURUM = '1.4';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -57,7 +57,7 @@ const bos = {
   hacim: () => ({ n: '', tip: 'kazi', l: '', b: '', h: '' }), kot: () => ({ n: '', t: 'O', v: '', pk: '' })
 };
 const yeni = {
-  isaret: () => G.yeni(),
+  isaret: s => G.yeni(s),
   boru: () => ({ ad: '', mod: 'kot', cap: '315', et: '7,7', en: '0,90', yatak: '10', gomlek: '30', sev: '0', boy: '6', yedek: '', kabar: '25', rows: [{ ...bos.boru(), n: 'B1' }, { ...bos.boru(), n: 'B2' }] }),
   kablo: () => ({ ad: '', fire: '3', makara: '500', rows: [bos.kablo()] }), hacim: () => ({ ad: '', yogA: '2,40', yogT: '2,20', rows: [bos.hacim()] }),
   kot: () => ({ ad: '', rs: '', son: '', dagit: 'hayir', rows: [{ n: 'RS1', t: 'G', v: '', pk: '' }, bos.kot()] }),
@@ -177,7 +177,7 @@ const satirHtml = x => {
   if (x.k === 'mal') r = (x.yon === 'kul' ? '− ' : x.yon === 'gelen' ? '+ ' : '') + (x.mik ? F(N0(x.mik), 1) + ' ' + x.bir : '');
   if (x.k === 'iler') { r = '+ ' + F(N0(x.mik), 1) + ' ' + (bul(x.is)?.bir || ''); ad = bul(x.is)?.ad || 'Silinmiş iş'; }
   if (x.k === 'is') r = F(x.top ? N0(x.top) : 0, 0) + ' ' + x.bir;
-  return `<button class="it" ${ac}="${h(x.id)}"><b>${h(ad || 'Adsız')}</b><span class="r">${h(r)}</span><span class="dim">${h(TUR[x.k])} · ${h(x.who || 'Adsız kişi')} · ${h(zaman(x.t))}</span></button>`;
+  return `<button class="it" ${ac}="${h(x.id)}"><b>${h(ad || 'Adsız')}</b><span class="r">${h(r)}</span><span class="dim">${h(G.SIS[x.sistem]?.ad || TUR[x.k])} · ${h(x.who || 'Adsız kişi')} · ${h(zaman(x.t))}</span></button>`;
 };
 const liste = (a, bosluk) => a.length ? `<div class="list">${a.map(satirHtml).join('')}</div>` : `<p class="dim" style="margin-top:12px">${bosluk}</p>`;
 const demoSerit = () => demo ? '<div class="demo"><span>Örnek proje, sayılar uydurma. Kaydedilmez.</span><button data-a="demoKapat">Kapat</button></div>' : '';
@@ -204,7 +204,7 @@ const EKRAN = {
     ${gec.length ? `<section class="sec"><h2>Geciken işler</h2><div class="list">${gec.map(([x, q]) => `<button class="it" data-ac="${h(x.id)}"><b>${h(x.ad)}</b><span class="r cut">%${F(q.yuz, 0)}, olması gereken %${F(q.bek, 0)}</span></button>`).join('')}</div></section>` : ''}
     <section class="sec"><h2>Son kayıtlar</h2>${liste(son, 'Henüz kayıt yok. Metraj veya Kot sekmesinden başla.')}</section>` + (demo ? '' : altBilgi());
   },
-  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Güzergâh ve keşif', 'Bina gideri, ana ve tali hatlar, kablo. Malzeme listesi çıkar'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
+  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Pis su', 'Bina gideri, menhol, eğim', 'pis'], ['isaret', 'Yağmur drenajı', 'Toplama noktaları, eğim', 'yagmur'], ['isaret', 'Temiz su', 'Şebeke ve bina bağlantısı', 'temiz'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
   kot: () => `<h2>Kot ve plankote</h2><div class="new">${[['kot', 'Kot defteri', 'Nivo okumalarından kot'], ['plan', 'Plankote', 'Kare ağ, eşyükselti, kazı ve dolgu']].map(yb).join('')}</div>${liste(kay(['kot', 'plan']), 'Henüz kot kaydı yok. Yukarıdan birini seç.')}`,
   malzeme() {
     const a = kay('mal'), m = malOzet(a);
@@ -219,7 +219,7 @@ const EKRAN = {
   }
 };
 const altBilgi = () => `<section class="sec"><h2>Kayıtları taşı</h2><p class="dim" style="margin-top:6px">Kayıtlar yalnız bu telefonda durur. Ekipten gelen dosyayı alınca kayıtları seninkilere eklenir. Arada bir dosya gönderip yedek tut.</p><div class="acts"><button class="main" data-a="gonderDosya">Kayıtları gönder</button><button data-a="alDosya">Gelen dosyayı al</button></div><details><summary>Harita anahtarı</summary><p class="dim">Google anahtarını yazarsan harita Google Maps olur. Anahtar yalnız bu telefonda durur.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:8px 0 14px"><label for="google">Google Maps anahtarı<input id="google" autocomplete="off" value="${h(ls.get('google', ''))}"></label><button data-a="google">Kaydet</button></div><p class="dim">Boş kalabilir. Esri hesabı açarsan anahtarını buraya yaz.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px"><label for="esri">Esri anahtarı<input id="esri" autocomplete="off" value="${h(ls.get('esri', ''))}"></label><button data-a="esri">Kaydet</button></div></details><p class="dim" style="margin-top:14px">Sürüm ${SURUM}</p></section>`;
-const yb = ([k, a, b]) => `<button data-yeni="${k}"><b>${a}</b><span>${b}</span></button>`;
+const yb = ([k, a, b, s]) => `<button data-yeni="${k}"${s ? ` data-sis="${s}"` : ''}><b>${a}</b><span>${b}</span></button>`;
 const NAV = [['takip', 'Takip', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['metraj', 'Metraj', 'M3 8h18v8H3zM7 8v3M11 8v5M15 8v3M19 8v5'], ['kot', 'Kot', 'M12 9v3M7 5h10v4H7zM12 12l-6 9M12 12l6 9M12 12v9'], ['malzeme', 'Malzeme', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'], ['isler', 'İşler', 'M4 6l2 2 3-4M4 15l2 2 3-4M13 6h8M13 15h8']];
 function ust() {
   const p = hepsi().filter(x => x.k === 'proje').sort((a, b) => b.t - a.t);
@@ -243,7 +243,7 @@ const imza = x => ({ ...x, by: x.by || (demo ? 'o1' : ben), who: x.who || (demo 
 const hucreYaz = v => typeof v === 'number' ? !isFinite(v) ? '' : String(+v.toFixed(3)).replace('.', ',') : String(v ?? '');
 const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Excel formülü sanmasın
 
-const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
+const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
   gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k }), 'application/json'); },
   alDosya() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) icerAl(await f.text()); }; i.click(); },
@@ -283,7 +283,7 @@ document.addEventListener('click', e => {
   if (D.g) return G.is(D.g, D);
   if (D.a) return IS[D.a]();
   if (D.tab) { S.d = null; S.tab = D.tab; if (!demo) ls.set('taslak', null); ciz(); return scrollTo(0, 0); }
-  if (D.yeni) return ac({ id: yeniId(), k: D.yeni, p: D.yeni === 'proje' ? '' : S.pj, ...yeni[D.yeni]() });
+  if (D.yeni) return ac({ id: yeniId(), k: D.yeni, p: D.yeni === 'proje' ? '' : S.pj, ...yeni[D.yeni](D.sis) });
   if (D.kisi) { S.kisi = S.kisi === D.kisi ? '' : D.kisi; return ciz(); }
   if (D.ac) { const d = bul(D.ac); if (!d) return; if (d.k === 'iler') { S.tab = 'isler'; ciz(); return scrollTo(0, 0); } return ac(d); }
   if (D.sat) { const d = S.d, i = +D.sat, r = d.rows.splice(i, 1)[0]; taslak(); duzenle(); return bildir('Satır silindi', () => { if (S.d === d) { d.rows.splice(i, 0, r); taslak(); duzenle(); } }); }
