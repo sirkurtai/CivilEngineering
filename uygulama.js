@@ -1,5 +1,5 @@
 {
-const SURUM = '1.5';
+const SURUM = '1.6';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -204,7 +204,7 @@ const EKRAN = {
     ${gec.length ? `<section class="sec"><h2>Geciken işler</h2><div class="list">${gec.map(([x, q]) => `<button class="it" data-ac="${h(x.id)}"><b>${h(x.ad)}</b><span class="r cut">%${F(q.yuz, 0)}, olması gereken %${F(q.bek, 0)}</span></button>`).join('')}</div></section>` : ''}
     <section class="sec"><h2>Son kayıtlar</h2>${liste(son, 'Henüz kayıt yok. Metraj veya Kot sekmesinden başla.')}</section>` + (demo ? '' : altBilgi());
   },
-  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Pis su', 'Bina gideri, menhol, eğim', 'pis'], ['isaret', 'Yağmur drenajı', 'Toplama noktaları, eğim', 'yagmur'], ['isaret', 'Temiz su', 'Şebeke ve bina bağlantısı', 'temiz'], ['isaret', 'Yerleşim', 'Alana kaç konteyner sığar', 'yer'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
+  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Pis su', 'Bina gideri, menhol, eğim', 'pis'], ['isaret', 'Yağmur drenajı', 'Toplama noktaları, eğim', 'yagmur'], ['isaret', 'Temiz su', 'Şebeke ve bina bağlantısı', 'temiz'], ['isaret', 'Yerleşim', 'Alan çiz, adlandır, kaç konteyner sığar', 'yer'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
   kot: () => `<h2>Kot ve plankote</h2><div class="new">${[['kot', 'Kot defteri', 'Nivo okumalarından kot'], ['plan', 'Plankote', 'Kare ağ, eşyükselti, kazı ve dolgu']].map(yb).join('')}</div>${liste(kay(['kot', 'plan']), 'Henüz kot kaydı yok. Yukarıdan birini seç.')}`,
   malzeme() {
     const a = kay('mal'), m = malOzet(a);
@@ -299,7 +299,7 @@ document.addEventListener('change', e => {
   if (t.id === 'p-g') { S.giris = t.value; return nokta(); }
   if (S.d && t.tagName === 'SELECT' && ['mod', 'yon', 'C', 'R'].includes(t.dataset.f)) { S.nok = '0_0'; const id = t.id; duzenle(); document.getElementById(id)?.focus({ preventScroll: true }); }
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'p-v') { e.preventDefault(); IS.sonraki(); } if (e.target.id === 'adim') IS.ad(); if (e.target.id === 'h-g') G.is('git'); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'p-v') { e.preventDefault(); IS.sonraki(); } if (e.target.id === 'adim') IS.ad(); if (e.target.id === 'h-g') G.is('git'); if (e.target.id === 'h-ad') { e.target.blur(); G.is('adtamam'); } });
 
 // sayfanın kendisi büyümesin: iki parmak yalnız haritayı büyütür, çift dokunma bir şey yapmaz
 for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });

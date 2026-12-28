@@ -52,3 +52,6 @@ const L=[[0,0],[40,0],[40,12],[17,12],[17,33],[0,33]].map(([x,y])=>({x,y})),n=h.
 const C=Array.from({length:40},(_,i)=>({x:20*Math.cos(i*Math.PI/20),y:14*Math.sin(i*Math.PI/20)})),m=h.yerDoldur(C,3,7,1,0,NaN);near(h.yerBozuk(m,3,7,1,0,C).size,0);console.log('oval',m.length);
 let s=h.yerYapis({x:4.2,y:.2,a:0},[{x:0,y:0,a:0}],3,7,1,0,[],.5);near(s.x,4);near(s.y,0);near(h.yerBozuk([{x:0,y:0,a:0},s],3,7,1,0,[]).size,0);near(h.yerBozuk([{x:0,y:0,a:0},{x:3.5,y:0,a:0}],3,7,1,0,[]).size,2);near(h.yerBozuk([{x:0,y:0,a:0},{x:3,y:0,a:0}],3,7,0,0,[]).size,0);
 let z=Date.now();const B=D(180,140,17);const big=h.yerDoldur(B,3,7,1,0,NaN);console.log('büyük',big.length,Date.now()-z,'ms');z=Date.now();h.yerBozuk(big,3,7,1,0,B);console.log('denetim',Date.now()-z,'ms');}
+
+// köşeler milimetreye yuvarlanınca tam oturan sıra kaybolmamalı
+for(const a of[0,30,47,13.7]){const P=h.kose({x:12.345,y:-7.891,a},25,15).map(p=>({x:+p.x.toFixed(3),y:+p.y.toFixed(3)})),n=h.yerDoldur(P,3,7,1,0,NaN);near(n.length,12);near(h.yerBozuk(n,3,7,1,0,P).size,0);near(h.yerDoldur(h.kose({x:0,y:0,a},25,14.95),3,7,1,0,NaN).length<12?1:0,1)}
