@@ -1,5 +1,5 @@
 {
-const SURUM = '1.8';
+const SURUM = '1.9';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -133,7 +133,15 @@ function alan(f, v, i) {
   if (f.isr) return `<div class="pm"><label for="${id}">${h(f.l)}${e}</label><button type="button" data-isr="${id}" aria-label="${h(f.l)} artı eksi değiştir">±</button></div>`;
   return `<label class="${f.w ? 'w' : ''}" for="${id}">${h(f.l)}${e}</label>`;
 }
-const taslak = () => { if (!demo) ls.set('taslak', S.d); };
+const taslak = () => { if (!demo) { ls.set('taslak', S.d); otoKaydet(); } };
+// çizimler her değişiklikte kendiliğinden kaydedilir; adı boşsa tür ve tarihten ad alır
+const ozu = x => JSON.stringify({ ...x, goz: 0, ben: 0, benVar: 0, by: 0, who: 0, t: 0 });
+function otoAd(d) { if (d.ad.trim()) return d.ad; const e = bul(d.id)?.ad; if (e) return e; const a = `${G.SIS[d.sistem]?.ad || 'Çizim'} ${gunYaz(gun())}`, v = new Set(kay('isaret').map(x => x.ad)); let i = 1, s = a; while (v.has(s)) s = `${a} (${++i})`; return s; }
+function otoKaydet() {
+  const d = S.d; if (d?.k !== 'isaret') return; const e = bul(d.id); if (!e && !d.rows.length && !d.hatlar.some(t => t.nes?.length)) return;
+  const y = kopya({ ...d, ad: otoAd(d) }); if (e && ozu(e) === ozu(y)) return;
+  bekle[d.id] = imza(y); const o = dolu; dolu = !depola(); durum(); if (dolu && !o) bildir('Telefonda yer kalmadı, kaydedilemedi. Kayıtları dosyaya al.');
+}
 function duzenle() {
   if (S.d.k === 'isaret') return G.form();
   const d = S.d, k = d.k, sahibi = !d.by || d.by === ben || sahip || demo;
@@ -237,13 +245,13 @@ function ciz() {
   if (deg !== null) { const e = document.getElementById(odak); if (e) { e.value = deg; e.focus({ preventScroll: true }); } }
 }
 let tz; function bildir(m, geri) { const t = $('#toast'); t.innerHTML = `<span>${h(m)}</span>` + (geri ? '<button>Geri al</button>' : ''); t.hidden = false; if (geri) t.lastChild.onclick = () => { t.hidden = true; geri(); }; clearTimeout(tz); tz = setTimeout(() => t.hidden = true, geri ? 8000 : 3500); }
-function ac(d) { S.d = kopya(d); S.nok = '0_0'; taslak(); ust(); duzenle(); scrollTo(0, 0); }
+function ac(d) { if (!demo) ls.set('ilk', d.k === 'isaret' && bul(d.id) ? d : null); S.d = kopya(d); S.nok = '0_0'; taslak(); ust(); duzenle(); scrollTo(0, 0); }
 function kapat() { S.d = null; if (!demo) ls.set('taslak', null); ciz(); scrollTo(0, 0); }
 const imza = x => ({ ...x, by: x.by || (demo ? 'o1' : ben), who: x.who || (demo ? 'Sen' : adim), t: Date.now() });
 const hucreYaz = v => typeof v === 'number' ? !isFinite(v) ? '' : String(+v.toFixed(3)).replace('.', ',') : String(v ?? '');
 const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Excel formülü sanmasın
 
-const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
+const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
   gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k }), 'application/json'); },
   alDosya() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) icerAl(await f.text()); }; i.click(); },
@@ -253,8 +261,10 @@ const IS = {
   demo() { demo = ornek(); S.pjE = S.pj; S.pj = 'ornek'; S.tab = 'takip'; S.kisi = ''; ciz(); scrollTo(0, 0); },
   demoKapat() { demo = null; S.d = null; S.kisi = ''; S.pj = S.pjE || ''; S.tab = 'takip'; ciz(); },
   vazgec: kapat,
+  ilkHal() { const e = ls.get('ilk', null), s = kopya(S.d); if (e?.id !== s.id) return; S.d = kopya(e); taslak(); duzenle(); bildir('Açtığın andaki hâline döndü', () => { bekle[s.id] = imza({ ...s, ad: otoAd(s) }); dolu = !depola(); if (S.d?.id === s.id) { S.d = s; taslak(); duzenle(); } else ciz(); }); },
   kaydet() {
     const d = S.d; if (d.k === 'plan' && !noktaYaz()) return;
+    if (d.k === 'isaret') d.ad = otoAd(d);
     if (!d.ad.trim()) { $('#hata').textContent = 'Kaydetmek için ad yaz.'; return $('#f-b-ad').focus(); }
     if ((d.k === 'mal' || d.k === 'is') && !(N(d.k === 'mal' ? d.mik : d.top) > 0)) { $('#hata').textContent = 'Miktarı sayı olarak yaz. Örnek: 12,5'; return; }
     if (d.k === 'proje') { S.pj = d.id; ls.set('pj', S.pj); }
