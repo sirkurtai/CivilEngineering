@@ -211,15 +211,65 @@ function kotEgim(boru, anaBul) {
     p.kesin = !p.gps && p.every(q => q.h > 0 && !q.gps);
   });
 }
+// ---- yerleşim: alana dikdörtgen nesne dizme ----
+// nesne {x, y, a}: merkez ve açı (derece); en: açı yönündeki kenar, boy: ona dik kenar
+const kose = (n, en, boy) => { const r = n.a * Math.PI / 180, c = Math.cos(r), q = Math.sin(r); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: n.x + i * en / 2 * c - j * boy / 2 * q, y: n.y + i * en / 2 * q + j * boy / 2 * c })); };
+const icinde = (p, P) => { let i = false; P.forEach((a, k) => { const b = P[(k + 1) % P.length]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) i = !i; }); return i; };
+const kes2 = (a, b, c, d) => { const f = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x), e = 1e-9, x = f(a, b, c), y = f(a, b, d), z = f(c, d, a), w = f(c, d, b); return ((x > e && y < -e) || (x < -e && y > e)) && ((z > e && w < -e) || (z < -e && w > e)); };
+function cokMesafe(A, B) { // iki dışbükey dörtgenin arası; üst üsteyse 0
+  if (icinde(A[0], B) || icinde(B[0], A)) return 0; let m = Infinity;
+  for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) { const a = A[i], b = A[(i + 1) % A.length], c = B[j], d = B[(j + 1) % B.length]; if (kes2(a, b, c, d)) return 0; m = Math.min(m, izdusum(a.x, a.y, c, d).m, izdusum(c.x, c.y, a, b).m); }
+  return m;
+}
+// kuralı bozan nesnelerin sıra numaraları: alan dışına taşan, kenara veya komşuya yakın duran
+function yerBozuk(nes, en, boy, ara, kenar, P) {
+  const K = nes.map(n => kose(n, en, boy)), kotu = new Set(), cap = Math.hypot(en, boy) + ara;
+  nes.forEach((n, i) => {
+    if (P.length > 2) { const ic = K[i].every(k => { let m = Infinity; P.forEach((a, j) => { m = Math.min(m, izdusum(k.x, k.y, a, P[(j + 1) % P.length]).m); }); return icinde(k, P) ? m > kenar - .02 : m < .02 && kenar < .02; }) && P.every(p => { const r = -n.a * Math.PI / 180, dx = p.x - n.x, dy = p.y - n.y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) > en / 2 + kenar - .02 || Math.abs(v) > boy / 2 + kenar - .02; }); if (!ic) kotu.add(i); }
+    for (let j = 0; j < i; j++) if (Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < cap && (() => { const m = cokMesafe(K[i], K[j]); return m < ara - .02 || (m === 0 && (ara > 0 || kotuUst(n, nes[j], en, boy))); })()) { kotu.add(i); kotu.add(j); }
+  });
+  return kotu;
+}
+// aralık 0 iken yan yana değme serbest, üst üste binme değil
+const kotuUst = (a, b, en, boy) => cokMesafe(kose(a, en - .04, boy - .04), kose(b, en - .04, boy - .04)) === 0;
+// Otomatik dizme. Her açıda alan sıralara bölünür, sıralar iki yönden biriyle doldurulur; en çok adet veren düzen seçilir.
+function yerDoldur(P, en, boy, ara, kenar, aci) {
+  if (P.length < 3 || !(en > 0) || !(boy > 0) || !(ara >= 0) || !(kenar >= 0)) return [];
+  const acilar = isNaN(aci) ? [...new Set(P.map((a, i) => { const b = P[(i + 1) % P.length]; return { l: Math.hypot(b.x - a.x, b.y - a.y), a: Math.round((((Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI) % 90) + 90) % 90 * 100) / 100 }; }).sort((a, b) => b.l - a.l).slice(0, 8).map(q => q.a).concat(0))] : [aci];
+  let iyi = [];
+  for (const A of acilar) {
+    const r = A * Math.PI / 180, c = Math.cos(r), q = Math.sin(r), T = P.map(p => ({ x: p.x * c + p.y * q, y: -p.x * q + p.y * c })), y0 = Math.min(...T.map(p => p.y)), y1 = Math.max(...T.map(p => p.y));
+    // bir sırada boş kalan x aralıkları: sırayı kesen kenarların gölgesi çıkarılır
+    const bosluk = (a, b) => { const e = 1e-4, L = []; T.forEach((p, i) => { const s = T[(i + 1) % T.length], lo = Math.min(p.y, s.y), hi = Math.max(p.y, s.y); if (hi <= a + e || lo >= b - e) return; const X = y => hi - lo < 1e-9 ? p.x : p.x + (s.x - p.x) * (y - p.y) / (s.y - p.y), u = hi - lo < 1e-9 ? [p.x, s.x] : [X(Math.max(lo, a + e)), X(Math.min(hi, b - e))]; L.push([Math.min(...u), Math.max(...u)]); }); L.sort((m, n) => m[0] - n[0]); const G = []; let son = L[0]?.[1]; for (let i = 1; i < L.length; i++) { if (L[i][0] > son + 1e-6 && icinde({ x: (son + L[i][0]) / 2, y: (a + b) / 2 + 1.3e-5 }, T)) G.push([son, L[i][0]]); son = Math.max(son, L[i][1]); } return G; };
+    const sira = (y, w, h, d) => { const N1 = []; if (y - kenar < y0 - 1e-6 || y + h + kenar > y1 + 1e-6) return N1; for (const [a, b] of bosluk(y - kenar, y + h + kenar)) { const n = Math.floor((b - a - 2 * kenar + ara + 1e-3) / (w + ara)); for (let i = 0; i < n; i++) N1.push([a + kenar + w / 2 + i * (w + ara), y + h / 2, d]); } return N1; };
+    const tur = Math.abs(en - boy) < 1e-6 ? [[en, boy, 0]] : [[en, boy, 0], [boy, en, 90]], dene = l => { if (l.length > iyi.length) iyi = l.map(([x, y, d]) => ({ x: x * c - y * q, y: x * q + y * c, a: A + d })); };
+    // tam oturan düzenler: önce m sıra bir yön, kalanı öbür yön
+    const t0 = y0 + kenar; for (const [a, b] of tur.length > 1 ? [[0, 1], [1, 0]] : [[0, 0]]) for (let m = 0; m < 60; m++) { let y = t0, l = []; for (let i = 0; i < m; i++) { l.push(...sira(y, ...tur[a])); y += tur[a][1] + ara; } if (y > y1) break; while (y < y1) { l.push(...sira(y, ...tur[b])); y += tur[b][1] + ara; } dene(l); }
+    // eğri ve girintili alan: sıranın başlayacağı yer serbest
+    const H = y1 - y0, st = Math.max(.1, H / 300), n = Math.floor(H / st), en1 = new Array(n + 2).fill(0), ne = new Array(n + 2), S1 = [];
+    for (let i = n; i >= 0; i--) { en1[i] = en1[i + 1]; ne[i] = null; for (const t of tur) { const l = sira(y0 + i * st, ...t); if (!l.length) continue; const j = Math.min(n + 1, i + Math.ceil((t[1] + ara) / st - 1e-6)), v = l.length + en1[j]; if (v > en1[i]) { en1[i] = v; ne[i] = [l, j]; } } }
+    for (let i = 0; i <= n;) if (ne[i]) { S1.push(...ne[i][0]); i = ne[i][1]; } else i++; dene(S1);
+  }
+  return iyi;
+}
+// parmakla sürüklenen nesneyi komşuya tam aralıkla ve alan kenarına hizalar
+function yerYapis(n, digerleri, en, boy, ara, kenar, P, esik) {
+  const r = n.a * Math.PI / 180, c = Math.cos(r), q = Math.sin(r), U = p => p.x * c + p.y * q, W = p => -p.x * q + p.y * c, u = U(n), w = W(n); let du = esik, dw = esik, U1 = u, W1 = w; const du1 = v => { if (Math.abs(v - u) < du) { du = Math.abs(v - u); U1 = v; } }, dw1 = v => { if (Math.abs(v - w) < dw) { dw = Math.abs(v - w); W1 = v; } };
+  for (const o of digerleri) { const f = (((o.a - n.a) % 180) + 180) % 180, dik = Math.abs(f - 90) < 1; if (!dik && f > 1 && f < 179) continue; const hu = (dik ? boy : en) / 2, hw = (dik ? en : boy) / 2, ou = U(o), ow = W(o); if (Math.abs(ow - w) < hw + boy / 2 + ara + esik) { du1(ou + hu + en / 2 + ara); du1(ou - hu - en / 2 - ara); du1(ou + hu - en / 2); du1(ou - hu + en / 2); } if (Math.abs(ou - u) < hu + en / 2 + ara + esik) { dw1(ow + hw + boy / 2 + ara); dw1(ow - hw - boy / 2 - ara); dw1(ow + hw - boy / 2); dw1(ow - hw + boy / 2); } }
+  P.forEach((a, i) => { const b = P[(i + 1) % P.length], ua = U(a), ub = U(b), wa = W(a), wb = W(b), l = Math.hypot(ub - ua, wb - wa); if (l < 1) return; if (Math.abs(ub - ua) / l < .02) { const m = (ua + ub) / 2; du1(m + (u > m ? 1 : -1) * (en / 2 + kenar)); } if (Math.abs(wb - wa) / l < .02) { const m = (wa + wb) / 2; dw1(m + (w > m ? 1 : -1) * (boy / 2 + kenar)); } });
+  return { ...n, x: U1 * c - W1 * q, y: U1 * q + W1 * c };
+}
+// parmak çizgisini sadeleştirir (Douglas-Peucker)
+function sade(p, t) { if (p.length < 3) return p; let m = 0, k = 0; for (let i = 1; i < p.length - 1; i++) { const d = izdusum(p[i].x, p[i].y, p[0], p.at(-1)).m; if (d > m) { m = d; k = i; } } return m > t ? [...sade(p.slice(0, k + 1), t).slice(0, -1), ...sade(p.slice(k), t)] : [p[0], p.at(-1)]; }
 // Güzergâh: noktalar satır sırasıyla hatlara bağlıdır; aynı yerdeki noktalar (ortak menhol) bir kez sayılır
 function guzHesap(d) {
   const nok = new Map(), say = {}, L = new Map(), k0 = koor(d.k0);
   const ekle = (grup, ad, mik, bir) => { if (!(mik > 1e-9)) return; const k = ad + '|' + bir, o = L.get(k) || { k, grup, ad, bir, mik: 0 }; o.mik += mik; L.set(k, o); };
-  const BK = 'Boru ve kablo', MN = 'Menhol ve parçalar', KZ = 'Kazı ve dolgu', UY = 'Üst yapı', uyari = []; let kazi = 0, geri = 0, bant = 0;
+  const BK = 'Boru ve kablo', MN = 'Menhol ve parçalar', KZ = 'Kazı ve dolgu', UY = 'Üst yapı', YR = 'Yerleşim', uyari = []; let kazi = 0, geri = 0, bant = 0;
   for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id, z: N(r.z), zk: r.zk, ze: r.ze }); else { if (p.tip === 'nokta') p.tip = r.tip; if (isNaN(p.z) && !isNaN(N(r.z))) Object.assign(p, { z: N(r.z), zk: r.zk, ze: r.ze }); } }
   const parca = new Map(), ozet = { ana: 0, tali: 0, kol: 0 }; // aynı cins, çap ve boydaki borular birlikte kesilir
   const hatlar = d.hatlar.map(t => {
-    const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip, nk: nok.get(r.x + '|' + r.y) }; if (!kol.length || (t.tur !== 'alan' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
+    const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip, nk: nok.get(r.x + '|' + r.y) }; if (!kol.length || (t.tur !== 'alan' && t.tur !== 'yer' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
     const p = kol.flat(), o = { t, p, kol, L: 0, A: NaN };
     kol.forEach(p => p.forEach((q, i) => { if (i) { q.l = Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y); o.L += q.l; } }));
     return o;
@@ -230,6 +280,11 @@ function guzHesap(d) {
   kotEgim(boru, anaBul); const gpsN = [...nok.values()].filter(q => q.zk === 'gps' && !isNaN(q.z)); if (gpsN.length) uyari.push(`${gpsN.length} noktanın kotu GPS'ten, hata ±${F(Math.max(...gpsN.map(q => N0(q.ze) || 5)), 0)} m olabilir. Bu kotlar eğim ve kazı hesabı için yeterli değil, yalnız fikir verir. Kesin hesap için nivo kotunu yaz.`);
   hatlar.forEach(o => {
     const { t, p, kol } = o;
+    if (t.tur === 'yer') {
+      o.A = p.length > 2 ? Math.abs(p.reduce((s, q, i) => { const w = p[(i + 1) % p.length]; return s + q.x * w.y - w.x * q.y; }, 0)) / 2 : 0; o.nes = t.nes || [];
+      o.bozuk = yerBozuk(o.nes, N0(t.en), N0(t.boy), N0(t.ara), N0(t.kenar), p); ekle(YR, `${t.nesne || 'Nesne'} ${t.en}×${t.boy} m`, o.nes.length, 'adet'); if (o.bozuk.size) uyari.push(`${t.ad}: ${o.bozuk.size} nesne alan dışında veya aralığı az, haritada kırmızı görünür.`);
+      return o;
+    }
     if (t.tur === 'alan') {
       if (p.length > 2) { o.A = Math.abs(p.reduce((s, q, i) => { const w = p[(i + 1) % p.length]; return s + q.x * w.y - w.x * q.y; }, 0)) / 2; const v = o.A * N0(t.kal) / 100;
         if (t.mal === 'asfalt') ekle(UY, `Asfalt (${t.kal} cm)`, v * N0(t.yog), 'ton'); else if (t.mal === 'kazi') kazi += v; else ekle(t.mal === 'dolgu' ? KZ : UY, HTIP[t.mal] + (t.mal === 'dolgu' ? ' malzemesi' : ` (${t.kal} cm)`), v, 'm³'); }
@@ -270,8 +325,8 @@ function guzHesap(d) {
   if (m) { const pit = c * c * md, be = c * c * Math.min(tb, md); ekle(MN, 'Menhol', m, 'adet'); ekle(MN, 'Menhol kapağı ve çerçevesi', m, 'adet'); ekle(MN, 'Menhol taban betonu', m * be, 'm³'); kazi += m * pit; geri += m * Math.max(0, pit - be - Math.PI * N0(d.mdis) ** 2 / 4 * Math.max(0, md - tb)); }
   for (const [k, a] of [['toplama', 'Toplama noktası'], ['ek', 'Ek odası'], ['direk', 'Direk'], ['vana', 'Vana'], ['pano', 'Pano']]) ekle(MN, a, say[k] || 0, 'adet');
   ekle(BK, 'İkaz bandı', bant * 1.05, 'm'); ekle(KZ, 'Kazı', kazi, 'm³'); ekle(KZ, 'Geri dolgu (kazıdan)', geri, 'm³'); ekle(KZ, 'Taşınacak fazla (kabarmış)', (kazi - geri) * (1 + N0(d.kabar) / 100), 'm³');
-  const sira = [BK, MN, KZ, UY], kesif = [...L.values()].sort((a, b) => sira.indexOf(a.grup) - sira.indexOf(b.grup) || !a.m - !b.m);
+  const sira = [YR, BK, MN, KZ, UY], kesif = [...L.values()].sort((a, b) => sira.indexOf(a.grup) - sira.indexOf(b.grup) || !a.m - !b.m);
   let tutar = 0, fiyatsiz = 0; kesif.forEach(q => { const f = N(d.fiyat?.[q.k]); if (isNaN(f)) fiyatsiz++; else tutar += q.tut = f * q.mik; });
   return { hatlar, ozet, anaBul, nok: [...nok.values()], say, kesif, tutar, fiyatsiz, uyari: [...new Set(uyari)], k0 };
 }
-if (typeof module !== 'undefined') module.exports = { N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
+if (typeof module !== 'undefined') module.exports = { kose, yerBozuk, yerDoldur, yerYapis, sade, N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };

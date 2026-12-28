@@ -44,3 +44,11 @@ near(m('PVC Ø160 boru, 6 m boy|adet').mik,6);near(m('PVC Ø160 boru, 6 m boy|ad
 let z=h.guzHesap(d),a=z.hatlar[0].kol[0],t=z.hatlar[1].kol[0];near(a[0].ak,8.6);near(a[1].ak,8.1);near(a[1].h,1.8);near(a[1].zeg,.4);near(t[1].ak,8.35);near(t[0].ak,8.45);near(t[1].z,9.9);near(t[0].h,1.65);near(z.kesif.find(q=>q.k==='Kazı|m³').mik,50*1.65+5*(1.65+1.65)/2);
 d.rows[1].zk='gps';d.rows[1].ze='6';z=h.guzHesap(d);near(z.kesif.find(q=>q.k==='Kazı|m³').mik,75+5);if(!/GPS/.test(z.uyari.join()))throw 1;
 d.rows.forEach(r=>r.z='');z=h.guzHesap(d);near(z.kesif.find(q=>q.k==='Kazı|m³').mik,80);d.sistem='temiz';z=h.guzHesap(d);near(z.kesif.find(q=>q.k==='Priz kolye Ø200/160|adet').mik,1);}
+
+{const D=(w,b,a)=>{const r=a*Math.PI/180;return [[0,0],[w,0],[w,b],[0,b]].map(([x,y])=>({x:x*Math.cos(r)-y*Math.sin(r)+40,y:x*Math.sin(r)+y*Math.cos(r)-9}))};
+for(const a of[0,30,71]){const P=D(23,15,a),n=h.yerDoldur(P,3,7,1,0,NaN);near(n.length,12);near(h.yerBozuk(n,3,7,1,0,P).size,0)}
+near(h.yerDoldur(D(3,7,0),3,7,1,0,NaN).length,1);near(h.yerDoldur(D(2.9,7,0),3,7,1,0,NaN).length,0);near(h.yerDoldur(D(5,9,20),3,7,1,1,NaN).length,1);near(h.yerDoldur(D(14,3,0),3,7,0,0,NaN).length,2);near(h.yerDoldur(D(15,11,0),3,7,1,0,NaN).length,6);
+const L=[[0,0],[40,0],[40,12],[17,12],[17,33],[0,33]].map(([x,y])=>({x,y})),n=h.yerDoldur(L,3,7,1,.5,NaN);near(h.yerBozuk(n,3,7,1,.5,L).size,0);console.log('L alan',n.length);
+const C=Array.from({length:40},(_,i)=>({x:20*Math.cos(i*Math.PI/20),y:14*Math.sin(i*Math.PI/20)})),m=h.yerDoldur(C,3,7,1,0,NaN);near(h.yerBozuk(m,3,7,1,0,C).size,0);console.log('oval',m.length);
+let s=h.yerYapis({x:4.2,y:.2,a:0},[{x:0,y:0,a:0}],3,7,1,0,[],.5);near(s.x,4);near(s.y,0);near(h.yerBozuk([{x:0,y:0,a:0},s],3,7,1,0,[]).size,0);near(h.yerBozuk([{x:0,y:0,a:0},{x:3.5,y:0,a:0}],3,7,1,0,[]).size,2);near(h.yerBozuk([{x:0,y:0,a:0},{x:3,y:0,a:0}],3,7,0,0,[]).size,0);
+let z=Date.now();const B=D(180,140,17);const big=h.yerDoldur(B,3,7,1,0,NaN);console.log('büyük',big.length,Date.now()-z,'ms');z=Date.now();h.yerBozuk(big,3,7,1,0,B);console.log('denetim',Date.now()-z,'ms');}
