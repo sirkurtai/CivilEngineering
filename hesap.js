@@ -221,16 +221,16 @@ function cokMesafe(A, B) { // iki dışbükey dörtgenin arası; üst üsteyse 0
   for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) { const a = A[i], b = A[(i + 1) % A.length], c = B[j], d = B[(j + 1) % B.length]; if (kes2(a, b, c, d)) return 0; m = Math.min(m, izdusum(a.x, a.y, c, d).m, izdusum(c.x, c.y, a, b).m); }
   return m;
 }
-// kuralı bozan nesnelerin sıra numaraları: alan dışına taşan, kenara veya komşuya yakın duran
+// kuralı bozan nesnelerin sıra numaraları: alan dışına taşan, kenara yakın duran, komşusuna ne değen ne de yeterince uzak olan
 function yerBozuk(nes, en, boy, ara, kenar, P) {
   const K = nes.map(n => kose(n, en, boy)), kotu = new Set(), cap = Math.hypot(en, boy) + ara;
   nes.forEach((n, i) => {
     if (P.length > 2) { const ic = K[i].every(k => { let m = Infinity; P.forEach((a, j) => { m = Math.min(m, izdusum(k.x, k.y, a, P[(j + 1) % P.length]).m); }); return icinde(k, P) ? m > kenar - .02 : m < .02 && kenar < .02; }) && P.every(p => { const r = -n.a * Math.PI / 180, dx = p.x - n.x, dy = p.y - n.y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) > en / 2 + kenar - .02 || Math.abs(v) > boy / 2 + kenar - .02; }); if (!ic) kotu.add(i); }
-    for (let j = 0; j < i; j++) if (Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < cap && (() => { const m = cokMesafe(K[i], K[j]); return m < ara - .02 || (m === 0 && (ara > 0 || kotuUst(n, nes[j], en, boy))); })()) { kotu.add(i); kotu.add(j); }
+    for (let j = 0; j < i; j++) if (Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < cap && (() => { const m = cokMesafe(K[i], K[j]); return m < .02 ? kotuUst(n, nes[j], en, boy) : m < ara - .02; })()) { kotu.add(i); kotu.add(j); }
   });
   return kotu;
 }
-// aralık 0 iken yan yana değme serbest, üst üste binme değil
+// sıfıra sıfır değme her zaman serbest, üst üste binme değil
 const kotuUst = (a, b, en, boy) => cokMesafe(kose(a, en - .04, boy - .04), kose(b, en - .04, boy - .04)) === 0;
 // Otomatik dizme. Her açıda alan sıralara bölünür, sıralar iki yönden biriyle doldurulur; en çok adet veren düzen seçilir.
 function yerDoldur(P, en, boy, ara, kenar, aci) {
