@@ -1,5 +1,5 @@
 {
-const SURUM = '1.2';
+const SURUM = '1.3';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -36,7 +36,7 @@ const kisiler = () => hepsi().filter(x => x.k === 'kisi');
 const BIRIM = ['m', 'm²', 'm³', 'ton', 'kg', 'adet', 'torba', 'litre', 'gün', 'saat'].map(x => [x, x]);
 const sec = (k, l, o, w) => ({ k, l, o, w }), sayi = (k, l, p) => ({ k, l, num: 1, p }), isr = (k, l) => ({ k, l, num: 1, isr: 1 }), yazi = (k, l, p, w) => ({ k, l, p, w });
 const alanlar = {
-  boru: d => [yazi('ad', 'Hat adı', 'Örn. K1 kanalizasyon', 1), sec('mod', 'Derinlik nasıl girilecek?', [['kot', 'Zemin ve akar kotuyla'], ['derinlik', 'Hendek derinliğiyle']], 1), sayi('cap', 'Boru dış çapı (mm)'), sayi('et', 'Et kalınlığı (mm)'), sayi('en', 'Hendek genişliği (m)'), sayi('yatak', 'Yatak kalınlığı (cm)'), sayi('gomlek', 'Boru üstü gömlek (cm)'), sayi('sev', 'Şev (1 düşeye kaç yatay)'), sayi('boy', 'Bir borunun boyu (m)'), sayi('fire', 'Fire (%)'), sayi('kabar', 'Kabarma (%)')],
+  boru: d => [yazi('ad', 'Hat adı', 'Örn. K1 kanalizasyon', 1), sec('mod', 'Derinlik nasıl girilecek?', [['kot', 'Zemin ve akar kotuyla'], ['derinlik', 'Hendek derinliğiyle']], 1), sayi('cap', 'Boru dış çapı (mm)'), sayi('et', 'Et kalınlığı (mm)'), sayi('en', 'Hendek genişliği (m)'), sayi('yatak', 'Yatak kalınlığı (cm)'), sayi('gomlek', 'Boru üstü gömlek (cm)'), sayi('sev', 'Şev (1 düşeye kaç yatay)'), yazi('boy', 'Boru boyları (m)', '6 veya 6; 3; 1'), sayi('yedek', 'Yedek boru (%)'), sayi('kabar', 'Kabarma (%)')],
   kablo: () => [yazi('ad', 'Hat / iş adı', 'Örn. Pano 2 besleme', 1), sayi('fire', 'Fire (%)'), sayi('makara', 'Makara boyu (m)')],
   hacim: () => [yazi('ad', 'İş adı', 'Örn. Yan yol', 1), sayi('yogA', 'Asfalt yoğunluğu (t/m³)'), sayi('yogT', 'Temel yoğunluğu (t/m³)')],
   kot: () => [yazi('ad', 'Defter adı', 'Örn. Yol ekseni', 1), isr('rs', 'Başlangıç RS kotu (m)'), isr('son', 'Bitiş noktasının bilinen kotu'), sec('dagit', 'Kapanma hatasını dağıt', [['hayir', 'Hayır'], ['evet', 'Evet']])],
@@ -58,7 +58,7 @@ const bos = {
 };
 const yeni = {
   isaret: () => G.yeni(),
-  boru: () => ({ ad: '', mod: 'kot', cap: '315', et: '7,7', en: '0,90', yatak: '10', gomlek: '30', sev: '0', boy: '6', fire: '3', kabar: '25', rows: [{ ...bos.boru(), n: 'B1' }, { ...bos.boru(), n: 'B2' }] }),
+  boru: () => ({ ad: '', mod: 'kot', cap: '315', et: '7,7', en: '0,90', yatak: '10', gomlek: '30', sev: '0', boy: '6', yedek: '', kabar: '25', rows: [{ ...bos.boru(), n: 'B1' }, { ...bos.boru(), n: 'B2' }] }),
   kablo: () => ({ ad: '', fire: '3', makara: '500', rows: [bos.kablo()] }), hacim: () => ({ ad: '', yogA: '2,40', yogT: '2,20', rows: [bos.hacim()] }),
   kot: () => ({ ad: '', rs: '', son: '', dagit: 'hayir', rows: [{ n: 'RS1', t: 'G', v: '', pk: '' }, bos.kot()] }),
   plan: () => ({ ad: '', dx: '10', dy: '10', C: '5', R: '4', mod: 'duz', pk: '', ex: '0', ey: '0', ar: '0,25', z: {} }),
@@ -76,7 +76,7 @@ const sonuc = {
   isaret: d => G.sonuc(d),
   boru(d) {
     const r = boruHesap(d), t = r.t, kot = d.mod !== 'derinlik';
-    const liste = [['Hat uzunluğu', F(t.L) + ' m'], ['Boru (fireyle)', F(t.boru) + ' m'], ['Boru adedi', isNaN(t.adet) ? '–' : F(t.adet, 0) + ' adet'], ['Kazı', F(t.kazi) + ' m³'], ['Yatak ve gömlek malzemesi', F(t.gomlek) + ' m³'], ['Geri dolgu', F(t.geri) + ' m³'], ['Taşınacak fazla (kabarmış)', F(t.fazla) + ' m³'], ['En az boru üstü örtü', F(t.minOrtu) + ' m']];
+    const liste = [['Boru metrajı', F(t.L) + ' m'], ['Boru adedi', isNaN(t.adet) ? '–' : F(t.adet, 0) + ' adet'], ['Kazı', F(t.kazi) + ' m³'], ['Yatak ve gömlek malzemesi', F(t.gomlek) + ' m³'], ['Geri dolgu', F(t.geri) + ' m³'], ['Taşınacak fazla (kabarmış)', F(t.fazla) + ' m³'], ['En az boru üstü örtü', F(t.minOrtu) + ' m']];
     return { oz: F(t.L, 1) + ' m', html: `<h2>${F(t.kazi)} m³ kazı</h2>` + dl(liste) + uyar(r.uyari) + eksikYaz(r.eksik),
       ek: kot ? kesit(r) : '', out: r.out.map((o, i) => isNaN(o.h) ? 'Kot bekliyor' : `Derinlik ${F(o.h)} m` + (i && !o.eksik ? ` · kazı ${F(o.kazi)} m³` + (kot ? ` · eğim %${F(o.eg)}` : '') : '')),
       tab: [['Nokta', 'Mesafe m', 'Zemin kotu', 'Akar kotu', 'Hendek derinliği m', 'Eğim %', 'Kazı m³', 'Yatak-gömlek m³', 'Geri dolgu m³'], ...r.pts.map((p, i) => [p.n, i ? p.l : '', p.z, p.a, p.h, r.out[i].eg, r.out[i].kazi, r.out[i].gom, r.out[i].geri]), [], ...liste] };
@@ -204,7 +204,7 @@ const EKRAN = {
     ${gec.length ? `<section class="sec"><h2>Geciken işler</h2><div class="list">${gec.map(([x, q]) => `<button class="it" data-ac="${h(x.id)}"><b>${h(x.ad)}</b><span class="r cut">%${F(q.yuz, 0)}, olması gereken %${F(q.bek, 0)}</span></button>`).join('')}</div></section>` : ''}
     <section class="sec"><h2>Son kayıtlar</h2>${liste(son, 'Henüz kayıt yok. Metraj veya Kot sekmesinden başla.')}</section>` + (demo ? '' : altBilgi());
   },
-  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Güzergâh ve keşif', 'Harita ve kamerayla çiz, malzeme listesi çıksın'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
+  metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Güzergâh ve keşif', 'Bina gideri, ana ve tali hatlar, kablo. Malzeme listesi çıkar'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
   kot: () => `<h2>Kot ve plankote</h2><div class="new">${[['kot', 'Kot defteri', 'Nivo okumalarından kot'], ['plan', 'Plankote', 'Kare ağ, eşyükselti, kazı ve dolgu']].map(yb).join('')}</div>${liste(kay(['kot', 'plan']), 'Henüz kot kaydı yok. Yukarıdan birini seç.')}`,
   malzeme() {
     const a = kay('mal'), m = malOzet(a);
@@ -218,7 +218,7 @@ const EKRAN = {
     <div style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px"><input id="i-${h(x.id)}" inputmode="decimal" placeholder="Bugün yapılan (${h(x.bir)})" aria-label="${h(x.ad)}, bugün yapılan miktar"><button class="main" data-iler="${h(x.id)}">Ekle</button><button data-ac="${h(x.id)}">Aç</button></div></div>`; }).join('')}</div>` : '<p class="dim" style="margin-top:12px">Toplam miktarı ve tarihleriyle bir iş ekle; ekip yaptıkça miktar girer.</p>'}`;
   }
 };
-const altBilgi = () => `<section class="sec"><h2>Kayıtları taşı</h2><p class="dim" style="margin-top:6px">Kayıtlar yalnız bu telefonda durur. Ekipten gelen dosyayı alınca kayıtları seninkilere eklenir. Arada bir dosya gönderip yedek tut.</p><div class="acts"><button class="main" data-a="gonderDosya">Kayıtları gönder</button><button data-a="alDosya">Gelen dosyayı al</button></div><details><summary>Harita anahtarı</summary><p class="dim">Boş kalabilir. Esri hesabı açarsan anahtarını buraya yaz.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px"><label for="esri">Esri anahtarı<input id="esri" autocomplete="off" value="${h(ls.get('esri', ''))}"></label><button data-a="esri">Kaydet</button></div></details><p class="dim" style="margin-top:14px">Sürüm ${SURUM}</p></section>`;
+const altBilgi = () => `<section class="sec"><h2>Kayıtları taşı</h2><p class="dim" style="margin-top:6px">Kayıtlar yalnız bu telefonda durur. Ekipten gelen dosyayı alınca kayıtları seninkilere eklenir. Arada bir dosya gönderip yedek tut.</p><div class="acts"><button class="main" data-a="gonderDosya">Kayıtları gönder</button><button data-a="alDosya">Gelen dosyayı al</button></div><details><summary>Harita anahtarı</summary><p class="dim">Google anahtarını yazarsan harita Google Maps olur. Anahtar yalnız bu telefonda durur.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:8px 0 14px"><label for="google">Google Maps anahtarı<input id="google" autocomplete="off" value="${h(ls.get('google', ''))}"></label><button data-a="google">Kaydet</button></div><p class="dim">Boş kalabilir. Esri hesabı açarsan anahtarını buraya yaz.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px"><label for="esri">Esri anahtarı<input id="esri" autocomplete="off" value="${h(ls.get('esri', ''))}"></label><button data-a="esri">Kaydet</button></div></details><p class="dim" style="margin-top:14px">Sürüm ${SURUM}</p></section>`;
 const yb = ([k, a, b]) => `<button data-yeni="${k}"><b>${a}</b><span>${b}</span></button>`;
 const NAV = [['takip', 'Takip', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['metraj', 'Metraj', 'M3 8h18v8H3zM7 8v3M11 8v5M15 8v3M19 8v5'], ['kot', 'Kot', 'M12 9v3M7 5h10v4H7zM12 12l-6 9M12 12l6 9M12 12v9'], ['malzeme', 'Malzeme', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'], ['isler', 'İşler', 'M4 6l2 2 3-4M4 15l2 2 3-4M13 6h8M13 15h8']];
 function ust() {
@@ -247,6 +247,7 @@ const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get d
 const IS = {
   gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k }), 'application/json'); },
   alDosya() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) icerAl(await f.text()); }; i.click(); },
+  google() { ls.set('google', $('#google').value.trim()); ls.set('gsoz', null); G.googleAc(); bildir($('#google').value.trim() ? 'Google anahtarı kaydedildi. Haritayı açınca Google gelecek.' : 'Google anahtarı silindi'); },
   esri() { ls.set('esri', $('#esri').value.trim()); bildir('Harita anahtarı kaydedildi'); },
   ad() { const v = $('#adim').value.trim(); if (!v) return $('#adim').focus(); adim = v; ls.set('ad', v); kisiYaz(); ciz(); },
   demo() { demo = ornek(); S.pjE = S.pj; S.pj = 'ornek'; S.tab = 'takip'; S.kisi = ''; ciz(); scrollTo(0, 0); },

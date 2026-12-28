@@ -26,7 +26,15 @@ const a0=h.utm(k0.a,k0.b),a1=h.utm(k1.a,k1.b);near(Math.hypot(a1.E-a0.E,a1.N-a0.
 const g={k0:'',men:'2',mder:'2',mdis:'1',mtab:'10',kabar:'0',fiyat:{'Menhol|adet':'100'},hatlar:[{id:'a',tur:'boru',cap:'300',en:'1',der:'2',yatak:'10',gomlek:'30',boy:'6',fire:'0'},{id:'b',tur:'kablo',ad:'k',tip:'X',adet:'2',koruma:'0',en:'0,5',der:'1',kum:'20',pay:'1',fire:'0'},{id:'c',tur:'alan',mal:'asfalt',kal:'5',yog:'2,4'}],
 rows:[['a','menhol',0,0],['a','nokta',30,0],['a','menhol',30,40],['b','menhol',30,40],['b','direk',30,50],['c','nokta',0,0],['c','nokta',10,0],['c','nokta',10,10],['c','nokta',0,10]].map(([hh,tip,x,y],i)=>({id:i,h:hh,tip,n:'n'+i,x:''+x,y:''+y}))};
 const z=h.guzHesap(g),m=k=>z.kesif.find(q=>q.k===k)?.mik;
-near(m('Boru Ø300|m'),70);near(m('Dirsek Ø300|adet'),1);near(m('Menhol|adet'),2);near(m('Kablo X|m'),24);near(m('Asfalt (5 cm)|ton'),12);near(m('Kazı|m³'),140+5+16);near(m('Direk|adet'),1);near(z.tutar,200);near(m('Geri dolgu (kazıdan)|m³'),70*1.3+4+2*(8-.4-Math.PI/4*1.9));
+near(m('Boru Ø300 boru, 6 m boy|adet'),12);near(m('Dirsek Ø300|adet'),1);near(m('Menhol|adet'),2);near(m('Kablo X|m'),24);near(m('Asfalt (5 cm)|ton'),12);near(m('Kazı|m³'),140+5+16);near(m('Direk|adet'),1);near(z.tutar,200);near(m('Geri dolgu (kazıdan)|m³'),70*1.3+4+2*(8-.4-Math.PI/4*1.9));
 
 {const u=h.utm(32.8872,13.1913),b=h.utmTers(u.E,u.N,13);near(b.a,32.8872,1e-8);near(b.b,13.1913,1e-8);
 const K=h.koor('32.8872, 13.1913'),R=30*Math.PI/180,kon=(x,y)=>({x,y,...h.yerKoor(K,.05*(Math.cos(R)*x+Math.sin(R)*y)+7,.05*(Math.sin(R)*x-Math.cos(R)*y)+9)}),o=h.fotoOturt(K,[kon(100,200),kon(3000,2500)]);near(o.m,.05,1e-6);near(o.sr*1000+o.si*50+o.tx,.05*(Math.cos(R)*1000+Math.sin(R)*50)+7,1e-3);near(o.si*1000-o.sr*50+o.ty,.05*(Math.sin(R)*1000-Math.cos(R)*50)+9,1e-3);}
+
+// kullanıcının örneği: 5 m'den 6 bağlantı, boru 6 m -> 6 boru, metraj 30
+{let k=h.boruKesim([5,5,5,5,5,5],[6]);near(k.adet,6);near(k.net,30);near(k.artan,6);
+near(h.boruKesim([2.5,2.5,2.5,2.5],[6]).adet,2);near(h.boruKesim([2.5,2.5,2.5,2.5],[6],false).adet,4);
+near(h.boruKesim([14,4],[6]).adet,3+0);near(h.boruKesim([14,5],[6]).adet,4);k=h.boruKesim([8,2.5],[1,3,6]);near(k.say.get(6),1);near(k.say.get(3),2);near(h.boruKesim([12.01],[6]).adet,2);
+near(h.boyOku('6, 3, 1').length,3);near(h.boyOku('5,8')[0],5.8);near(h.boyOku('6;3').length,2);
+const R=(hh,l,kl='')=>l.map(([tip,x,y])=>({id:Math.random(),h:hh,kl,tip,n:'n',x:''+x,y:''+y})),d={k0:'',men:'1',mder:'1',mdis:'1',mtab:'0',kabar:'0',fiyat:{},hatlar:[{id:'a',tur:'boru',sinif:'ana',cins:'PVC',cap:'200',en:'1',der:'1',yatak:'0',gomlek:'0',boy:'6'},{id:'t',tur:'boru',sinif:'tali',cins:'PVC',cap:'160',en:'1',der:'1',yatak:'0',gomlek:'0',boy:'6'}],rows:[...R('a',[['menhol',0,0],['menhol',42,0]]),...[6,12,18,24,30,36].flatMap((x,i)=>R('t',[['bina',x,5],['catal',x,0]],'k'+i))]},z=h.guzHesap(d),m=k=>z.kesif.find(q=>q.k===k);
+near(m('PVC Ø160 boru, 6 m boy|adet').mik,6);near(m('PVC Ø160 boru, 6 m boy|adet').m,30);near(m('PVC Ø200 boru, 6 m boy|adet').mik,7);near(m('PVC Ø200 boru, 6 m boy|adet').m,42);near(m('Çatal (Y) Ø200/160|adet').mik,6);near(z.ozet.kol,6);near(z.ozet.tali,30);near(m('Kazı|m³').mik,42+30+2);}

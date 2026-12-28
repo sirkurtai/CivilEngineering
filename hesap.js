@@ -9,6 +9,23 @@ function N(s) {
 const N0 = s => { const n = N(s); return isNaN(n) ? 0 : n; };
 const F = (n, d = 2) => isFinite(n) ? (Math.abs(n) < 0.5 * 10 ** -d ? 0 : n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
 
+// "6" · "6; 3; 1" · "6, 3, 1" (virgül + boşluk) · "5,8" -> metre listesi
+const boyOku = t => [...new Set(String(t ?? '').replace(/,(?=\s)/g, ';').split(/[;\/\s]+/).map(N).filter(n => n > 0))].sort((a, b) => a - b);
+// Kesim: her parça (iki menhol/dirsek/çatal arası) kendi içinde döşenir. Tam boylar ayrılır; kalan parça tek bir artığa
+// sığıyorsa ondan, sığmıyorsa sığdığı en kısa yeni boydan kesilir. Artıklar birbirine eklenmez. 2 cm altı yok sayılır.
+function boruKesim(parca, boylar, artik = true) {
+  const say = new Map(), kal = [], kutu = [], big = boylar.at(-1); if (!(big > 0)) return { say, adet: NaN, artan: NaN };
+  const al = b => say.set(b, (say.get(b) || 0) + 1); let net = 0;
+  for (const l of parca) { if (!(l > .02)) continue; net += l; const t = Math.floor((l + .02) / big); for (let i = 0; i < t; i++) al(big); const r = l - t * big; if (r > .02) kal.push(r); }
+  for (const r of kal.sort((a, b) => b - a)) {
+    const k = artik ? kutu.filter(k => k.a + 1e-6 >= r).sort((a, b) => a.a - b.a)[0] : null; if (k) { k.a -= r; continue; }
+    const b = boylar.find(b => b + .02 >= r); al(b); kutu.push({ a: b - r });
+  }
+  const adet = [...say.values()].reduce((a, b) => a + b, 0), top = [...say].reduce((a, [b, n]) => a + b * n, 0);
+  return { say, adet, net, artan: Math.max(0, top - net) };
+}
+// noktanın çizgi parçasına en yakın yeri
+function izdusum(x, y, a, b) { const dx = b.x - a.x, dy = b.y - a.y, D = dx * dx + dy * dy, t = D ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / D)) : 0, X = a.x + t * dx, Y = a.y + t * dy; return { x: X, y: Y, t, m: Math.hypot(x - X, y - Y) }; }
 // Boru hattı: noktadan noktaya, ortalama kesit yöntemi
 function boruHesap(d) {
   const od = N0(d.cap) / 1000, et = N0(d.et) / 1000, B = N0(d.en), ya = N0(d.yatak) / 100, go = N0(d.gomlek) / 100, s = N0(d.sev);
@@ -37,8 +54,7 @@ function boruHesap(d) {
     if (o.eg < 0) uyari.push(`${q.n || i} → ${p.n || i + 1}: ters eğim.`);
     t.L += p.l; t.kazi += o.kazi; t.gomlek += o.gom; t.geri += o.geri; out.push(o);
   });
-  t.boru = t.L * (1 + N0(d.fire) / 100);
-  t.adet = N0(d.boy) > 0 ? Math.ceil(t.boru / N0(d.boy) - 1e-9) : NaN;
+  t.adet = Math.ceil(boruKesim(pts.slice(1).filter((p, i) => !out[i + 1].eksik).map(p => p.l), boyOku(d.boy)).adet * (1 + N0(d.yedek) / 100) - 1e-9);
   t.fazla = (t.kazi - t.geri) * (1 + N0(d.kabar) / 100);
   return { t, out, pts, uyari: [...new Set(uyari)], eksik };
 }
@@ -184,35 +200,60 @@ function guzHesap(d) {
   const ekle = (grup, ad, mik, bir) => { if (!(mik > 1e-9)) return; const k = ad + '|' + bir, o = L.get(k) || { k, grup, ad, bir, mik: 0 }; o.mik += mik; L.set(k, o); };
   const BK = 'Boru ve kablo', MN = 'Menhol ve parçalar', KZ = 'Kazı ve dolgu', UY = 'Üst yapı', uyari = []; let kazi = 0, geri = 0, bant = 0;
   for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id }); else if (p.tip === 'nokta') p.tip = r.tip; }
+  const parca = new Map(), ozet = { ana: 0, tali: 0, kol: 0 }; // aynı cins, çap ve boydaki borular birlikte kesilir
   const hatlar = d.hatlar.map(t => {
-    const p = d.rows.filter(r => r.h === t.id).map(r => ({ x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip })), o = { t, p, L: 0, A: NaN };
-    p.forEach((q, i) => { if (i) { q.l = Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y); o.L += q.l; } });
+    const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, tip: nok.get(r.x + '|' + r.y).tip }; if (!kol.length || (t.tur !== 'alan' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
+    const p = kol.flat(), o = { t, p, kol, L: 0, A: NaN };
+    kol.forEach(p => p.forEach((q, i) => { if (i) { q.l = Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y); o.L += q.l; } }));
+    return o;
+  });
+  const boru = hatlar.filter(o => o.t.tur === 'boru'), analar = boru.filter(o => o.t.sinif !== 'tali'), catal = [...nok.values()].filter(q => q.tip === 'catal');
+  // çatalın oturduğu ana hat
+  const anaBul = (x, y) => { let e = null; for (const o of analar) for (const p of o.kol) for (let i = 1; i < p.length; i++) { const z = izdusum(x, y, p[i - 1], p[i]); if (!e || z.m < e.m) e = { ...z, o }; } return e; };
+  hatlar.forEach(o => {
+    const { t, p, kol } = o;
     if (t.tur === 'alan') {
       if (p.length > 2) { o.A = Math.abs(p.reduce((s, q, i) => { const w = p[(i + 1) % p.length]; return s + q.x * w.y - w.x * q.y; }, 0)) / 2; const v = o.A * N0(t.kal) / 100;
         if (t.mal === 'asfalt') ekle(UY, `Asfalt (${t.kal} cm)`, v * N0(t.yog), 'ton'); else if (t.mal === 'kazi') kazi += v; else ekle(t.mal === 'dolgu' ? KZ : UY, HTIP[t.mal] + (t.mal === 'dolgu' ? ' malzemesi' : ` (${t.kal} cm)`), v, 'm³'); }
       return o;
     }
     if (!(o.L > 0)) return o;
-    bant += o.L;
+    bant += o.L; const kollar = kol.filter(p => p.length > 1);
     if (t.tur === 'boru') {
-      const r = boruHesap({ mod: 'derinlik', ...t, sev: t.sev || '0', kabar: '0', rows: p.map((q, i) => ({ n: q.n, h: t.der, l: i ? q.l : '' })) });
-      const ad = `${t.cins || 'Boru'} Ø${t.cap}`; ekle(BK, ad, r.t.boru, 'm'); if (r.t.adet) { o.adet = r.t.adet; }
-      ekle(KZ, 'Yatak ve gömlek kumu', r.t.gomlek, 'm³'); kazi += r.t.kazi; geri += r.t.geri; uyari.push(...r.uyari.map(u => t.ad + ': ' + u.replace(/^.*?: /, '')));
-      for (let i = 1; i < p.length - 1; i++) if (p[i].tip === 'nokta') { const a = Math.atan2(p[i].y - p[i - 1].y, p[i].x - p[i - 1].x), b = Math.atan2(p[i + 1].y - p[i].y, p[i + 1].x - p[i].x), f = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI; if (f > 8) ekle(MN, `Dirsek Ø${t.cap}`, 1, 'adet'); }
+      const tali = t.sinif === 'tali', boylar = boyOku(t.boy), ad = `${t.cins || 'Boru'} Ø${t.cap}`, pk = ad + '|' + boylar.join(';'), P = parca.get(pk) || { ad, boylar, l: [], hat: new Map() }; parca.set(pk, P);
+      ozet[tali ? 'tali' : 'ana'] += o.L; if (tali) ozet.kol += kollar.length; if (!boylar.length) uyari.push(`${t.ad}: boru boyunu yaz.`); o.parca = [];
+      for (const p of kollar) {
+        const r = boruHesap({ mod: 'derinlik', ...t, sev: t.sev || '0', kabar: '0', rows: p.map((q, i) => ({ n: q.n, h: t.der, l: i ? q.l : '' })) });
+        ekle(KZ, 'Yatak ve gömlek kumu', r.t.gomlek, 'm³'); kazi += r.t.kazi; geri += r.t.geri; uyari.push(...r.uyari.map(u => t.ad + ': ' + u.replace(/^.*?: /, '')));
+        let l = 0; const kes = () => { if (l > 0) o.parca.push(l); l = 0; };
+        for (let i = 1; i < p.length; i++) {
+          // ana hat, üstündeki çatallarda kesilir
+          const c = tali ? [] : catal.map(q => izdusum(q.x, q.y, p[i - 1], p[i])).filter(z => z.m < .3 && z.t * p[i].l > .02 && (1 - z.t) * p[i].l > .02).map(z => z.t).sort((a, b) => a - b); let t0 = 0; for (const z of c) { l += (z - t0) * p[i].l; kes(); t0 = z; } l += (1 - t0) * p[i].l;
+          if (i === p.length - 1) { kes(); break; }
+          let f = 0; { const a = Math.atan2(p[i].y - p[i - 1].y, p[i].x - p[i - 1].x), b = Math.atan2(p[i + 1].y - p[i].y, p[i + 1].x - p[i].x); f = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI; }
+          if (['nokta', 'catal', 'bina'].includes(p[i].tip) && f > 8) { ekle(MN, `Dirsek Ø${t.cap}`, 1, 'adet'); kes(); } else if (p[i].tip !== 'nokta') kes();
+        }
+        if (tali) for (const q of [p[0], p.at(-1)]) if (q.tip === 'catal') { const a = anaBul(q.x, q.y); if (a?.m < .3) ekle(MN, `Çatal (Y) Ø${a.o.t.cap}/${t.cap}`, 1, 'adet'); else { ekle(MN, `Çatal (Y) Ø?/${t.cap}`, 1, 'adet'); uyari.push(`${q.n}: ana hattın üstünde değil, yerini kontrol et.`); } }
+      }
+      P.l.push(...o.parca);
     } else {
-      const ad = t.adet === '' ? 1 : N0(t.adet), m = (o.L + 2 * N0(t.pay)) * ad * (1 + N0(t.fire) / 100), hv = o.L * N0(t.en) * N0(t.der), kv = Math.min(hv, o.L * N0(t.en) * N0(t.kum) / 100);
+      const ad = t.adet === '' ? 1 : N0(t.adet), m = (o.L + 2 * N0(t.pay) * kollar.length) * ad * (1 + N0(t.fire) / 100), hv = o.L * N0(t.en) * N0(t.der), kv = Math.min(hv, o.L * N0(t.en) * N0(t.kum) / 100);
       ekle(BK, 'Kablo ' + (t.tip || 'tipi yazılmamış'), m, 'm'); if (N0(t.makara)) o.adet = Math.ceil(m / N0(t.makara) - 1e-9);
       ekle(BK, `Koruma borusu Ø${t.kcap || '110'}`, o.L * N0(t.koruma) * (1 + N0(t.fire) / 100), 'm'); ekle(KZ, 'Kablo kumu', kv, 'm³'); kazi += hv; geri += hv - kv;
     }
-    return o;
   });
+  for (const P of parca.values()) {
+    if (!P.boylar.length) { ekle(BK, P.ad + ' boru', P.l.reduce((a, b) => a + b, 0), 'm'); continue; }
+    const c = boruKesim(P.l, P.boylar, d.artik !== 'hayir'); let ilk = 1; P.kesim = c;
+    [...c.say].sort((a, b) => b[0] - a[0]).forEach(([b, n]) => { const ad = `${P.ad} boru, ${String(b).replace('.', ',')} m boy`; ekle(BK, ad, Math.ceil(n * (1 + N0(d.yedek) / 100) - 1e-9), 'adet'); const q = L.get(ad + '|adet'); if (ilk) { q.m = (q.m || 0) + c.net; q.artan = (q.artan || 0) + c.artan; } ilk = 0; });
+  }
   for (const p of nok.values()) say[p.tip] = (say[p.tip] || 0) + 1;
   const m = say.menhol || 0, c = N0(d.men), md = N0(d.mder), tb = N0(d.mtab) / 100;
   if (m) { const pit = c * c * md, be = c * c * Math.min(tb, md); ekle(MN, 'Menhol', m, 'adet'); ekle(MN, 'Menhol kapağı ve çerçevesi', m, 'adet'); ekle(MN, 'Menhol taban betonu', m * be, 'm³'); kazi += m * pit; geri += m * Math.max(0, pit - be - Math.PI * N0(d.mdis) ** 2 / 4 * Math.max(0, md - tb)); }
-  for (const [k, a] of [['ek', 'Ek odası'], ['direk', 'Direk'], ['vana', 'Vana'], ['pano', 'Pano']]) ekle(MN, a, say[k] || 0, 'adet');
+  for (const [k, a] of [['toplama', 'Toplama noktası'], ['ek', 'Ek odası'], ['direk', 'Direk'], ['vana', 'Vana'], ['pano', 'Pano']]) ekle(MN, a, say[k] || 0, 'adet');
   ekle(BK, 'İkaz bandı', bant * 1.05, 'm'); ekle(KZ, 'Kazı', kazi, 'm³'); ekle(KZ, 'Geri dolgu (kazıdan)', geri, 'm³'); ekle(KZ, 'Taşınacak fazla (kabarmış)', (kazi - geri) * (1 + N0(d.kabar) / 100), 'm³');
-  const sira = [BK, MN, KZ, UY], kesif = [...L.values()].sort((a, b) => sira.indexOf(a.grup) - sira.indexOf(b.grup));
+  const sira = [BK, MN, KZ, UY], kesif = [...L.values()].sort((a, b) => sira.indexOf(a.grup) - sira.indexOf(b.grup) || !a.m - !b.m);
   let tutar = 0, fiyatsiz = 0; kesif.forEach(q => { const f = N(d.fiyat?.[q.k]); if (isNaN(f)) fiyatsiz++; else tutar += q.tut = f * q.mik; });
-  return { hatlar, nok: [...nok.values()], say, kesif, tutar, fiyatsiz, uyari: [...new Set(uyari)], k0 };
+  return { hatlar, ozet, anaBul, nok: [...nok.values()], say, kesif, tutar, fiyatsiz, uyari: [...new Set(uyari)], k0 };
 }
-if (typeof module !== 'undefined') module.exports = { N, F, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
+if (typeof module !== 'undefined') module.exports = { N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
