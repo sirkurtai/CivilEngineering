@@ -55,3 +55,6 @@ let z=Date.now();const B=D(180,140,17);const big=h.yerDoldur(B,3,7,1,0,NaN);cons
 
 // köşeler milimetreye yuvarlanınca tam oturan sıra kaybolmamalı
 for(const a of[0,30,47,13.7]){const P=h.kose({x:12.345,y:-7.891,a},25,15).map(p=>({x:+p.x.toFixed(3),y:+p.y.toFixed(3)})),n=h.yerDoldur(P,3,7,1,0,NaN);near(n.length,12);near(h.yerBozuk(n,3,7,1,0,P).size,0);near(h.yerDoldur(h.kose({x:0,y:0,a},25,14.95),3,7,1,0,NaN).length<12?1:0,1)}
+
+// ayrı alanlardaki nesneler üst üste binerse ikisi de işaretlenir; bitişikse sorun yok
+{const H=(id,x)=>({id,tur:'yer',ad:id,nesne:'K',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x,y:0,a:0}]}),S=x=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[H('a',0),H('b',x)],rows:[]}).hatlar.map(o=>o.bozuk.size).join();if(S(1)!=='1,1'||S(3)!=='0,0')throw Error('üst üste '+S(1)+' '+S(3));}

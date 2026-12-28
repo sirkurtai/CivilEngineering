@@ -282,7 +282,7 @@ function guzHesap(d) {
     const { t, p, kol } = o;
     if (t.tur === 'yer') {
       o.A = p.length > 2 ? Math.abs(p.reduce((s, q, i) => { const w = p[(i + 1) % p.length]; return s + q.x * w.y - w.x * q.y; }, 0)) / 2 : 0; o.nes = t.nes || [];
-      o.bozuk = yerBozuk(o.nes, N0(t.en), N0(t.boy), N0(t.ara), N0(t.kenar), p); ekle(YR, `${t.nesne || 'Nesne'} ${t.en}×${t.boy} m`, o.nes.length, 'adet'); if (o.bozuk.size) uyari.push(`${t.ad}: ${o.bozuk.size} nesne alan dışında veya aralığı az, haritada kırmızı görünür.`);
+      o.bozuk = yerBozuk(o.nes, N0(t.en), N0(t.boy), N0(t.ara), N0(t.kenar), p); ekle(YR, `${t.nesne || 'Nesne'} ${t.en}×${t.boy} m`, o.nes.length, 'adet');
       return o;
     }
     if (t.tur === 'alan') {
@@ -315,6 +315,11 @@ function guzHesap(d) {
       ekle(BK, `Koruma borusu Ø${t.kcap || '110'}`, o.L * N0(t.koruma) * (1 + N0(t.fire) / 100), 'm'); ekle(KZ, 'Kablo kumu', kv, 'm³'); kazi += hv; geri += hv - kv;
     }
   });
+  { // farklı alanlardaki nesneler de üst üste binmemeli
+    const T = hatlar.filter(o => o.nes?.length).map(o => ({ o, en: N0(o.t.en), boy: N0(o.t.boy) }));
+    for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) { const A = T[i], B = T[j], cap = (Math.hypot(A.en, A.boy) + Math.hypot(B.en, B.boy)) / 2; A.o.nes.forEach((n, k) => B.o.nes.forEach((m, l) => { if (Math.abs(n.x - m.x) < cap && Math.abs(n.y - m.y) < cap && cokMesafe(kose(n, A.en - .04, A.boy - .04), kose(m, B.en - .04, B.boy - .04)) === 0) { A.o.bozuk.add(k); B.o.bozuk.add(l); } })); }
+    for (const { o } of T) if (o.bozuk.size) uyari.push(`${o.t.ad}: ${o.bozuk.size} nesne alan dışında, üst üste veya aralığı az; haritada kırmızı görünür.`);
+  }
   for (const P of parca.values()) {
     if (!P.boylar.length) { ekle(BK, P.ad + ' boru', P.l.reduce((a, b) => a + b, 0), 'm'); continue; }
     const c = boruKesim(P.l, P.boylar, d.artik !== 'hayir'); let ilk = 1; P.kesim = c;
