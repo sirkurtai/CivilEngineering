@@ -231,7 +231,7 @@ function yerBozuk(nes, en, boy, ara, kenar, P) {
   const E1 = n => n.en || en, B1 = n => n.boy || boy, K = nes.map(n => kose(n, E1(n), B1(n))), kotu = new Set(), yc = nes.map(n => Math.hypot(E1(n), B1(n)) / 2);
   nes.forEach((n, i) => {
     if (P.length > 2) { const ic = K[i].every(k => { let m = Infinity; P.forEach((a, j) => { m = Math.min(m, izdusum(k.x, k.y, a, sonra(P, j)).m); }); return icinde(k, P) ? m > kenar - .02 : m < .02 && kenar < .02; }) && P.every(p => { const r = -n.a * Math.PI / 180, dx = p.x - n.x, dy = p.y - n.y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) > E1(n) / 2 + kenar - .02 || Math.abs(v) > B1(n) / 2 + kenar - .02; }); if (!ic && biner(kose(n, E1(n) - .04, B1(n) - .04), P)) kotu.add(i); }
-    for (let j = 0; j < i; j++) if (Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < yc[i] + yc[j] + ara && (() => { const m = cokMesafe(K[i], K[j]); return m < .02 ? kotuUst(n, nes[j], en, boy) : m < ara - .02; })()) { kotu.add(i); kotu.add(j); }
+    for (let j = 0; j < i; j++) if ((n.kat || 0) === (nes[j].kat || 0) && Math.hypot(n.x - nes[j].x, n.y - nes[j].y) < yc[i] + yc[j] + ara && (() => { const m = cokMesafe(K[i], K[j]); return m < .02 ? kotuUst(n, nes[j], en, boy) : m < ara - .02; })()) { kotu.add(i); kotu.add(j); }
   });
   return kotu;
 }
@@ -341,8 +341,8 @@ function guzHesap(d) {
   });
   { // farklı alanlardaki nesneler de üst üste binmemeli
     const T = hatlar.filter(o => o.nes?.length).map(o => ({ o, l: o.nes.map(n => { const q = nesOl(o.t, n); return { n, q, c: Math.hypot(q.en, q.boy) / 2 }; }) })), K1 = a => a.k ||= kose(a.n, a.q.en - .04, a.q.boy - .04);
-    for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) { const A = T[i], B = T[j]; A.l.forEach((a, k) => B.l.forEach((b, l) => { const cap = a.c + b.c; if (Math.abs(a.n.x - b.n.x) < cap && Math.abs(a.n.y - b.n.y) < cap && cokMesafe(K1(a), K1(b)) === 0) { A.o.bozuk.add(k); B.o.bozuk.add(l); } })); }
-    for (const { o } of T) if (o.bozuk.size) uyari.push(`${o.t.ad}: ${o.bozuk.size} nesne üst üste veya alandan taşıyor, haritada kırmızı görünür.`);
+    for (let i = 0; i < T.length; i++) for (let j = 0; j < i; j++) { const A = T[i], B = T[j]; A.l.forEach((a, k) => B.l.forEach((b, l) => { const cap = a.c + b.c; if ((a.n.kat || 0) === (b.n.kat || 0) && Math.abs(a.n.x - b.n.x) < cap && Math.abs(a.n.y - b.n.y) < cap && cokMesafe(K1(a), K1(b)) === 0) { A.o.bozuk.add(k); B.o.bozuk.add(l); } })); }
+    for (const { o } of T) if (o.bozuk.size) uyari.push(`${o.t.ad}: ${o.bozuk.size} nesne aynı katta çakışıyor veya alandan taşıyor, haritada kırmızı görünür.`);
   }
   for (const P of parca.values()) {
     if (!P.boylar.length) { ekle(BK, P.ad + ' boru', P.l.reduce((a, b) => a + b, 0), 'm'); continue; }

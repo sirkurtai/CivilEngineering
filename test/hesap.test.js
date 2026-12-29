@@ -72,3 +72,6 @@ const f=h.yerDoldur(R,3,7,1,0,NaN);if(!f.length||h.yerBozuk(f,3,7,0,0,R).size)th
 for(const a of[17,33.69,-41]){const r=a*Math.PI/180,q=D(0,0,20,12,a),w=D(20*Math.cos(r),20*Math.sin(r),20,12,a);R=h.alanBirlestir([q,w],pc);es(h.alanHes(R),480,'eğik '+a);if(R.length!==4)throw Error('eğik köşe '+a+' '+R.length);}
 const g=h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'Konteyner',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x:0,y:0,a:0},{x:3,y:0,a:0,ad:'Su deposu',en:2,boy:2},{x:2.6,y:5,a:0,ad:'Trafo',en:3,boy:2.5}]}],rows:[]});
 if(g.hatlar[0].bozuk.size)throw Error('karışık çakışma');if(g.kesif.map(q=>q.ad+q.mik).join()!=='Konteyner 3×7 m1,Su deposu 2×2 m1,Trafo 3×2,5 m1')throw Error(g.kesif.map(q=>q.ad+q.mik).join());console.log('ok birleştirme');}
+
+// katlar: üst katta olan, altındakiyle çakışmış sayılmaz; aynı kattakiler sayılır
+{const S=(a,b)=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'K',en:'3',boy:'7',ara:'0',kenar:'0',aci:'',nes:[{x:0,y:0,a:0,...a},{x:.5,y:0,a:0,...b}]}],rows:[]}).hatlar[0].bozuk.size;if(S({},{})!==2||S({},{kat:1})!==0||S({kat:1},{kat:1})!==2)throw Error('kat');}

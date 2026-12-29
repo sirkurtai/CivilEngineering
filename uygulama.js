@@ -1,5 +1,5 @@
 {
-const SURUM = '1.17';
+const SURUM = '1.18';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -220,8 +220,8 @@ const EKRAN = {
   kot: () => `<h2>Kot ve plankote</h2><div class="new">${[['kot', 'Kot defteri', 'Nivo okumalarından kot'], ['plan', 'Plankote', 'Kare ağ, eşyükselti, kazı ve dolgu']].map(yb).join('')}</div>${liste(kay(['kot', 'plan']), 'Henüz kot kaydı yok. Yukarıdan birini seç.')}`,
   nesne() {
     const y = G.yerListe(kay('isaret')), har = (S.ns || (y ? 'harita' : 'liste')) === 'harita', b = (k, t) => `<button data-a="nesSekme" data-k2="${k}" aria-pressed="${har === (k === 'harita')}">${t}</button>`;
-    return `<h2>Nesneler</h2><div class="ikili">${b('harita', 'Haritadakiler')}${b('liste', 'Ölçü listesi')}</div>` + (har ? `<p class="dim" style="margin-top:10px">Dokununca haritada oraya gider.</p>${y || '<p class="dim" style="margin-top:12px">Haritada henüz bir şey yok. Metraj sekmesinden Yerleşim’i aç.</p>'}` : `<p class="dim" style="margin-top:6px">Haritada Yerleştir’e basınca bu liste çıkar. Ölçüyü değiştirince kendiliğinden kaydedilir ve bundan sonra koyduklarında geçerli olur. Haritadakiler değişmez.</p><div class="nsl">${G.nesListe()}</div>
-    <section class="sec"><h2>Yeni nesne</h2><div class="form"><label class="w" for="y-ad">Adı<input id="y-ad" maxlength="40" autocomplete="off" placeholder="Örn. Jeneratör"></label><label for="y-en">En (m)<input id="y-en" inputmode="decimal" autocomplete="off"></label><label for="y-boy">Boy (m)<input id="y-boy" inputmode="decimal" autocomplete="off"></label></div><div class="acts"><button class="main" data-a="nesEkle">Listeye ekle</button></div></section>`);
+    return `<h2>Nesneler</h2><div class="ikili">${b('harita', 'Haritadakiler')}${b('liste', 'Ölçü listesi')}</div>` + (har ? `<p class="dim" style="margin-top:10px">Dokununca haritada oraya gider.</p>${y || '<p class="dim" style="margin-top:12px">Haritada henüz bir şey yok. Metraj sekmesinden Yerleşim’i aç.</p>'}` : `<p class="dim" style="margin-top:6px">Haritada Yerleştir’e basınca bu liste çıkar. Ölçüyü değiştirince kendiliğinden kaydedilir ve bundan sonra koyduklarında geçerli olur. Haritadakilerin eni boyu değişmez, yüksekliği hepsinde değişir. Ölçüler metre.</p><div class="nsl">${G.nesListe()}</div>
+    <section class="sec"><h2>Yeni nesne</h2><div class="form"><label class="w" for="y-ad">Adı<input id="y-ad" maxlength="40" autocomplete="off" placeholder="Örn. Jeneratör"></label><label for="y-en">En (m)<input id="y-en" inputmode="decimal" autocomplete="off"></label><label for="y-boy">Boy (m)<input id="y-boy" inputmode="decimal" autocomplete="off"></label><label for="y-yuk">Yükseklik (m)<input id="y-yuk" inputmode="decimal" autocomplete="off" placeholder="2,5"></label></div><div class="acts"><button class="main" data-a="nesEkle">Listeye ekle</button></div></section>`);
   },
   malzeme() {
     const a = kay('mal'), m = malOzet(a);
@@ -263,9 +263,9 @@ const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Exc
 const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), dosyaVer: (...q) => dosyaVer(...q), projeAd: () => proje()?.ad || '', degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
   nesSekme(q) { S.ns = q.k2; ciz(); },
-  yerGit(q) { const d = S.d?.id === q.d ? S.d : bul(q.d); if (!d) return; if (S.d !== d) ac(d); G.bolge({ h: q.h, i: q.i }); },
+  yerGit(q) { const d = S.d?.id === q.d ? S.d : bul(q.d); if (!d) return; if (S.d !== d) ac(d); G.bolge({ h: q.h, i: q.i, gr2: q.gr2 }); },
   yerAc(q, b) { const e = b.parentElement.querySelector('.yn'), d = bul(q.d); if (!d) return; const ac1 = e.hidden; if (ac1) e.innerHTML = G.yerNes(d, q.h); e.hidden = !ac1; b.setAttribute('aria-expanded', ac1); },
-  nesEkle() { const ad = $('#y-ad').value.trim(), s = G.nesEkle(ad, $('#y-en').value, $('#y-boy').value); if (s) return bildir(s); ciz(); bildir(`${ad} listeye eklendi`); },
+  nesEkle() { const ad = $('#y-ad').value.trim(), s = G.nesEkle(ad, $('#y-en').value, $('#y-boy').value, $('#y-yuk').value); if (s) return bildir(s); ciz(); bildir(`${ad} listeye eklendi`); },
   nesSil(q) { const geri = G.nesSil(q.n2); ciz(); bildir(`${q.n2} listeden silindi. Haritadakiler duruyor.`, () => { geri(); if (S.tab === 'nesne') ciz(); }); },
   async yedekler() { let l = []; try { l = (await yDepo('readonly', s => s.getAll())).sort((x, y) => y.t - x.t); } catch {} if ($('#yl')) $('#yl').innerHTML = l.map(o => { let n = 0; try { n = Object.values(JSON.parse(o.metin)).filter(x => x && TUR[x.k] && x.k !== 'proje').length; } catch {} return `<div class="kes" style="grid-template-columns:minmax(0,1fr) auto"><span>${h(gunYaz(gun(o.t)))} ${h(new Date(o.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}, ${n} kayıt</span><button data-a="yedekAl" data-y="${h(o.ad)}">Geri getir</button></div>`; }).join('') || '<p class="dim" style="margin-top:8px">Henüz yedek yok.</p>'; },
   async yedekAl(q) {
@@ -273,7 +273,7 @@ const IS = {
     for (const x of v.k) { if (!x || !KAYIT[x.k] || !uygun(x)) continue; const e = bekle[x.id]; if (!e) { bekle[x.id] = x; y++; } else if (ozu(e) !== ozu(x) && !['proje', 'kisi', 'iler', 'is', 'mal'].includes(x.k)) { const ad = `${x.ad} (yedek ${gunYaz(gun(v.t))})`; if (Object.values(bekle).some(z => z?.ad === ad && z.p === x.p)) continue; const id = yeniId(); bekle[id] = { ...x, id, ad }; f++; } }
     dolu = !depola(); ciz(); bildir(dolu ? 'Telefonda yer kalmadı.' : y || f ? `${y} eksik kayıt geri geldi, ${f} eski hâl yanına eklendi.` : 'Yedekteki her şey zaten sende var.');
   },
-  gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k }), 'application/json'); },
+  gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k, nesneler: ls.get('nesneler', []) }), 'application/json'); },
   alDosya() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) icerAl(await f.text()); }; i.click(); },
   google() { ls.set('google', $('#google').value.trim()); ls.set('gsoz', null); G.googleAc(); bildir($('#google').value.trim() ? 'Google anahtarı kaydedildi. Haritayı açınca Google gelecek.' : 'Google anahtarı silindi'); },
   esri() { ls.set('esri', $('#esri').value.trim()); bildir('Harita anahtarı kaydedildi'); },
@@ -367,6 +367,7 @@ function icerAl(metin) {
   let v; try { v = JSON.parse(metin); } catch { return bildir('Bu dosya Şantiye defteri kaydı değil.'); }
   if (v?.tur !== 'santiye-defteri' || !Array.isArray(v.kayit)) return bildir('Bu dosya Şantiye defteri kaydı değil.');
   let y = 0, g = 0; for (const x of v.kayit) { if (!x || typeof x.id !== 'string' || !KAYIT[x.k] || typeof x.t !== 'number') continue; if (!uygun(x)) continue; const e = bekle[x.id]; if (!e) y++; else if (e.t < x.t) g++; else continue; bekle[x.id] = x; }
+  if (Array.isArray(v.nesneler)) { const l = ls.get('nesneler', []), K1 = s => String(s).trim().toLocaleLowerCase('tr'); for (const q of v.nesneler) if (q && typeof q.ad === 'string' && q.ad.length < 61 && q.en > 0 && q.boy > 0 && !l.some(o => K1(o.ad) === K1(q.ad))) l.push({ ad: q.ad, en: +q.en, boy: +q.boy, yuk: q.yuk > 0 ? +q.yuk : 2.5, rk: /^#[0-9a-f]{6}$/.test(q.rk) ? q.rk : '#9be0d0' }); ls.set('nesneler', l); }
   dolu = !depola(); ciz(); bildir(dolu ? 'Telefonda yer kalmadı.' : y || g ? `${y} yeni, ${g} güncellenen kayıt alındı.` : 'Dosyadaki kayıtlar zaten sende var.');
 }
 // bozuk dosya ekranı kilitlemesin: kayıt hesaplanamıyorsa alınmaz
