@@ -1,5 +1,5 @@
 {
-const SURUM = '1.16';
+const SURUM = '1.17';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -218,8 +218,11 @@ const EKRAN = {
   },
   metraj: () => `<h2>Metraj</h2><div class="new">${[['isaret', 'Pis su', 'Bina gideri, menhol, eğim', 'pis'], ['isaret', 'Yağmur drenajı', 'Toplama noktaları, eğim', 'yagmur'], ['isaret', 'Temiz su', 'Şebeke ve bina bağlantısı', 'temiz'], ['isaret', 'Yerleşim', 'Alan çiz, adlandır, kaç konteyner sığar', 'yer'], ['boru', 'Boru hattı', 'Kazı, yatak, dolgu, boru adedi'], ['kablo', 'Kablo', 'Tipe göre metre ve makara'], ['hacim', 'Kazı, dolgu, asfalt', 'm², m³ ve ton']].map(yb).join('')}</div>${liste(kay(['isaret', 'boru', 'kablo', 'hacim']), 'Henüz metraj yok. Yukarıdan birini seç.')}`,
   kot: () => `<h2>Kot ve plankote</h2><div class="new">${[['kot', 'Kot defteri', 'Nivo okumalarından kot'], ['plan', 'Plankote', 'Kare ağ, eşyükselti, kazı ve dolgu']].map(yb).join('')}</div>${liste(kay(['kot', 'plan']), 'Henüz kot kaydı yok. Yukarıdan birini seç.')}`,
-  nesne: () => `<h2>Nesneler</h2><p class="dim" style="margin-top:6px">Haritada Yerleştir’e basınca bu liste çıkar. Ölçüyü değiştirince kendiliğinden kaydedilir ve bundan sonra koyduklarında geçerli olur. Haritadakiler değişmez.</p><div class="nsl">${G.nesListe()}</div>
-    <section class="sec"><h2>Yeni nesne</h2><div class="form"><label class="w" for="y-ad">Adı<input id="y-ad" maxlength="40" autocomplete="off" placeholder="Örn. Jeneratör"></label><label for="y-en">En (m)<input id="y-en" inputmode="decimal" autocomplete="off"></label><label for="y-boy">Boy (m)<input id="y-boy" inputmode="decimal" autocomplete="off"></label></div><div class="acts"><button class="main" data-a="nesEkle">Listeye ekle</button></div></section>`,
+  nesne() {
+    const y = G.yerListe(kay('isaret')), har = (S.ns || (y ? 'harita' : 'liste')) === 'harita', b = (k, t) => `<button data-a="nesSekme" data-k2="${k}" aria-pressed="${har === (k === 'harita')}">${t}</button>`;
+    return `<h2>Nesneler</h2><div class="ikili">${b('harita', 'Haritadakiler')}${b('liste', 'Ölçü listesi')}</div>` + (har ? `<p class="dim" style="margin-top:10px">Dokununca haritada oraya gider.</p>${y || '<p class="dim" style="margin-top:12px">Haritada henüz bir şey yok. Metraj sekmesinden Yerleşim’i aç.</p>'}` : `<p class="dim" style="margin-top:6px">Haritada Yerleştir’e basınca bu liste çıkar. Ölçüyü değiştirince kendiliğinden kaydedilir ve bundan sonra koyduklarında geçerli olur. Haritadakiler değişmez.</p><div class="nsl">${G.nesListe()}</div>
+    <section class="sec"><h2>Yeni nesne</h2><div class="form"><label class="w" for="y-ad">Adı<input id="y-ad" maxlength="40" autocomplete="off" placeholder="Örn. Jeneratör"></label><label for="y-en">En (m)<input id="y-en" inputmode="decimal" autocomplete="off"></label><label for="y-boy">Boy (m)<input id="y-boy" inputmode="decimal" autocomplete="off"></label></div><div class="acts"><button class="main" data-a="nesEkle">Listeye ekle</button></div></section>`);
+  },
   malzeme() {
     const a = kay('mal'), m = malOzet(a);
     return `<div class="head"><h2>Malzeme ve maliyet</h2><button class="main" data-yeni="mal">Kayıt ekle</button></div><div class="figs"><div><div class="big">${F(m.gelen, 0)}</div><span class="dim">malzeme, ${h(para())}</span></div><div><div class="big">${F(m.gider, 0)}</div><span class="dim">diğer gider</span></div><div><div class="big">${F(m.gelen + m.gider, 0)}</div><span class="dim">toplam</span></div></div>
@@ -259,6 +262,9 @@ const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Exc
 
 const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), dosyaVer: (...q) => dosyaVer(...q), projeAd: () => proje()?.ad || '', degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
+  nesSekme(q) { S.ns = q.k2; ciz(); },
+  yerGit(q) { const d = S.d?.id === q.d ? S.d : bul(q.d); if (!d) return; if (S.d !== d) ac(d); G.bolge({ h: q.h, i: q.i }); },
+  yerAc(q, b) { const e = b.parentElement.querySelector('.yn'), d = bul(q.d); if (!d) return; const ac1 = e.hidden; if (ac1) e.innerHTML = G.yerNes(d, q.h); e.hidden = !ac1; b.setAttribute('aria-expanded', ac1); },
   nesEkle() { const ad = $('#y-ad').value.trim(), s = G.nesEkle(ad, $('#y-en').value, $('#y-boy').value); if (s) return bildir(s); ciz(); bildir(`${ad} listeye eklendi`); },
   nesSil(q) { const geri = G.nesSil(q.n2); ciz(); bildir(`${q.n2} listeden silindi. Haritadakiler duruyor.`, () => { geri(); if (S.tab === 'nesne') ciz(); }); },
   async yedekler() { let l = []; try { l = (await yDepo('readonly', s => s.getAll())).sort((x, y) => y.t - x.t); } catch {} if ($('#yl')) $('#yl').innerHTML = l.map(o => { let n = 0; try { n = Object.values(JSON.parse(o.metin)).filter(x => x && TUR[x.k] && x.k !== 'proje').length; } catch {} return `<div class="kes" style="grid-template-columns:minmax(0,1fr) auto"><span>${h(gunYaz(gun(o.t)))} ${h(new Date(o.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}, ${n} kayıt</span><button data-a="yedekAl" data-y="${h(o.ad)}">Geri getir</button></div>`; }).join('') || '<p class="dim" style="margin-top:8px">Henüz yedek yok.</p>'; },
@@ -305,7 +311,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,summary[data-a]'); if (!b) return; const D = b.dataset;
   if (D.isr) { const i = document.getElementById(D.isr), v = i.value.trim(); i.value = v.startsWith('-') ? v.slice(1) : '-' + v; i.dispatchEvent(new Event('input', { bubbles: true })); return i.focus(); }
   if (D.g) return G.is(D.g, D);
-  if (D.a) return IS[D.a](D);
+  if (D.a) return IS[D.a](D, b);
   if (D.tab) { S.d = null; S.tab = D.tab; if (!demo) ls.set('taslak', null); ciz(); return scrollTo(0, 0); }
   if (D.yeni) return ac({ id: yeniId(), k: D.yeni, p: D.yeni === 'proje' ? '' : S.pj, ...yeni[D.yeni](D.sis) });
   if (D.kisi) { S.kisi = S.kisi === D.kisi ? '' : D.kisi; return ciz(); }
