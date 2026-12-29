@@ -1,5 +1,5 @@
 {
-const SURUM = '1.14';
+const SURUM = '1.15';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -257,7 +257,7 @@ const imza = x => ({ ...x, by: x.by || (demo ? 'o1' : ben), who: x.who || (demo 
 const hucreYaz = v => typeof v === 'number' ? !isFinite(v) ? '' : String(+v.toFixed(3)).replace('.', ',') : String(v ?? '');
 const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Excel formülü sanmasın
 
-const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
+const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), dosyaVer: (...q) => dosyaVer(...q), projeAd: () => proje()?.ad || '', degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
   nesEkle() { const ad = $('#y-ad').value.trim(), s = G.nesEkle(ad, $('#y-en').value, $('#y-boy').value); if (s) return bildir(s); ciz(); bildir(`${ad} listeye eklendi`); },
   nesSil(q) { const geri = G.nesSil(q.n2); ciz(); bildir(`${q.n2} listeden silindi. Haritadakiler duruyor.`, () => { geri(); if (S.tab === 'nesne') ciz(); }); },
