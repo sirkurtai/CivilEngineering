@@ -1,5 +1,5 @@
 // Her açılışta önce sunucudaki en yeni sürüm alınır; internet yoksa telefondaki kopya açılır.
-const AD = 'santiye', LISTE = ['./', 'hesap.js', 'birlestir.js', 'uc.js', 'kapi.js', 'harita.js', 'uygulama.js', 'manifest.json', 'ikon-180.png', 'ikon-192.png'];
+const AD = 'santiye', LISTE = ['./', 'hesap.js', 'birlestir.js', 'uc.js', 'kapi.js', 'ekip.js', 'harita.js', 'uygulama.js', 'manifest.json', 'ikon-180.png', 'ikon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(AD).then(c => c.addAll(LISTE.map(u => new Request(u, { cache: 'no-cache' }))))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
