@@ -358,4 +358,17 @@ function guzHesap(d) {
   let tutar = 0, fiyatsiz = 0; kesif.forEach(q => { const f = N(d.fiyat?.[q.k]); if (isNaN(f)) fiyatsiz++; else tutar += q.tut = f * q.mik; });
   return { hatlar, ozet, anaBul, nok: [...nok.values()], say, kesif, tutar, fiyatsiz, uyari: [...new Set(uyari)], k0 };
 }
-if (typeof module !== 'undefined') module.exports = { alanBirlestir, alanHes, nesOl, sonra, icinde, kose, yerBozuk, yerDoldur, yerYapis, sade, N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
+// ---- kapı ve pencere: yüzler 0 güney, 1 doğu, 2 kuzey, 3 batı (nesne dönmemişken); n.kp ön yüzün hangi yanda durduğu ----
+const KAPI0 = [{ y: 0, t: 'k', o: .164, g: .9, h: 2.05, b: 0 }, { y: 0, t: 'p', o: .436, g: 1.1, h: .95, b: 1 }, { y: 0, t: 'p', o: .75, g: 1.1, h: .95, b: 1 }];
+// yönü seçilmemiş nesnede ön yüz, uzun kenarlardan güneye bakanı
+const kapiOto = (en, boy, a) => { const r = a * Math.PI / 180; return boy >= en ? (Math.sin(r) < -1e-9 ? 1 : 3) : (Math.cos(r) > 0 ? 0 : 2); };
+const kapiYan = (n, en, boy) => n.kp ?? kapiOto(en, boy, n.a);
+// istenen pusula açısına (yüzün baktığı yön, derece) en yakın yan
+const kapiYon = (aci, a, f = 0) => (((Math.round((aci - a + 90) / 90) - f) % 4) + 4) % 4;
+// her yanda ne var: { t, u0, u1 (dışarıdan bakınca soldan m), z0, z1 }. Kısa yüze sığmayan parça çizilmez, önce kapılar yerleşir
+function kapiYerles(duz, en, boy, h, kp) {
+  const Y = [[], [], [], []];
+  for (const q of [...duz].sort((a, b) => (a.t === 'k' ? 0 : 1) - (b.t === 'k' ? 0 : 1))) { const i = (q.y + kp) % 4, L = i % 2 ? boy : en, u0 = Math.max(0, Math.min(L - q.g, q.o * L - q.g / 2)), z0 = q.b, z1 = Math.min(q.b + q.h, h - .02), k = { t: q.t, u0, u1: u0 + q.g, z0, z1 }; if (q.g > L + .001 || z1 - z0 < .15 || Y[i].some(m => m.u0 < k.u1 - .01 && m.u1 > k.u0 + .01 && m.z0 < z1 - .01 && m.z1 > z0 + .01)) continue; Y[i].push(k); }
+  return Y;
+}
+if (typeof module !== 'undefined') module.exports = { KAPI0, kapiOto, kapiYan, kapiYon, kapiYerles, alanBirlestir, alanHes, nesOl, sonra, icinde, kose, yerBozuk, yerDoldur, yerYapis, sade, N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };

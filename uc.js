@@ -1,27 +1,28 @@
 // 3 boyutlu görünüm: düz zemin üstünde kutular. Dış kütüphane yok, WebGL2 kullanır.
-// o: { ad, S (zemin kenarı m), kutu: [{ x, y, z, en, boy, h, a, rk, sek, no }], etiket: [{ x, y, z, t }], kaydet(blob), bildir(metin) }
+// o: { ad, S (zemin kenarı m), kutu: [{ x, y, z, en, boy, h, a, rk, sek, no, yuz: kapı ve pencereler }], etiket: [{ x, y, z, t }], kaydet(blob), bildir(metin) }
 function UcBoyut(o) {
   const e = document.createElement('div'); e.id = 'ucb'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', '3 boyutlu görünüm');
   e.innerHTML = '<div class="bas"><b></b><button data-u="kapat">Kapat</button></div><div class="sah"><canvas></canvas><canvas></canvas><p role="status"></p></div><div class="alt"><button data-u="ust">Üstten</button><button data-u="egik">Eğik</button><button data-u="yan">Yandan</button><button class="main" data-u="kaydet">Kaydet veya gönder</button></div>';
   e.querySelector('b').textContent = o.ad; const [cv, ck] = e.querySelectorAll('canvas'), dur = e.querySelector('p'), gl = cv.getContext('webgl2', { antialias: true, alpha: false }); if (!gl) return null; document.body.append(e);
   const PRG = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
   const pK = PRG('in vec3 p;in vec3 n;in vec3 c;in vec2 u;in float t;uniform mat4 m;out vec3 vn;out vec3 vc;out vec2 vu;flat out float vt;void main(){gl_Position=m*vec4(p,1.);vn=n;vc=c;vu=u;vt=t;}',
-    // t: 0 düz, 1 oluklu yan yüz, 2 kapılı pencereli yüz
-    'in vec3 vn;in vec3 vc;in vec2 vu;flat in float vt;out vec4 r;float kt(vec2 a,vec2 b){vec2 w=fwidth(vu)+.001;vec2 q=smoothstep(a-w,a+w,vu)*(1.-smoothstep(b-w,b+w,vu));return q.x*q.y;}void main(){float l=.68+.44*max(dot(vn,normalize(vec3(-.55,-.45,.75))),0.);vec3 c=vc;if(vt>.5){float w=fwidth(vu.x)/.25;c*=1.-.16*(.5+.5*sin(vu.x*25.1))*(1.-smoothstep(.15,.5,w));}if(vt>1.5){c=mix(c,vec3(.36,.30,.26),kt(vec2(.7,.05),vec2(1.6,2.05)));float p=max(kt(vec2(2.5,1.),vec2(3.6,1.95)),kt(vec2(4.7,1.),vec2(5.8,1.95)));c=mix(c,vec3(.30,.45,.55),p);}r=vec4(min(c*l,1.),1.);}');
+    // t: 0 düz, 1 oluklu yan yüz
+    'in vec3 vn;in vec3 vc;in vec2 vu;flat in float vt;out vec4 r;void main(){float l=.68+.44*max(dot(vn,normalize(vec3(-.55,-.45,.75))),0.);vec3 c=vc;if(vt>.5){float w=fwidth(vu.x)/.25;c*=1.-.16*(.5+.5*sin(vu.x*25.1))*(1.-smoothstep(.15,.5,w));}r=vec4(min(c*l,1.),1.);}');
   const pZ = PRG('in vec2 p;uniform mat4 m;uniform float s;out vec2 u;void main(){gl_Position=m*vec4(p*s,0.,1.);u=vec2(p.x+.5,.5-p.y);}', 'in vec2 u;uniform sampler2D d;out vec4 r;void main(){r=texture(d,u);}');
   const pC = PRG('in vec3 p;uniform mat4 m;void main(){gl_Position=m*vec4(p,1.);}', 'out vec4 r;void main(){r=vec4(.08,.08,.08,1.);}');
   // kutuların yüzleri ve ayrıtları
-  const Y = [], C = [], renk = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255), it = (p, n, c, u, t) => Y.push(...p, ...n, ...c, ...u, t);
+  const Y = [], C = [], Y2 = [], renk = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255), it = (p, n, c, u, t) => Y.push(...p, ...n, ...c, ...u, t);
   for (const k of o.kutu) {
     const r = k.a * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), D1 = (x, y) => [k.x + x * cs - y * sn, k.y + x * sn + y * cs], c = renk(k.rk), z0 = k.z, z1 = k.z + k.h, X = k.en / 2, W = k.boy / 2, yuv = k.sek === 'silindir', N1 = 28;
     const P = yuv ? Array.from({ length: N1 }, (_, i) => D1(X * Math.cos(i / N1 * 2 * Math.PI), W * Math.sin(i / N1 * 2 * Math.PI))) : [D1(-X, -W), D1(X, -W), D1(X, W), D1(-X, W)], ust = c.map(v => v * .96); let top = 0;
-    P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0], t = k.sek === 'konteyner' ? (l > 5.9 && k.h > 2.15 && i === (k.boy >= k.en ? (sn < 0 ? 1 : 3) : (cs > 0 ? 0 : 2)) ? 2 : 1) : 0;
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0], t = k.sek === 'konteyner' ? 1 : 0;
       const q = [[a, z0, 0], [b, z0, l], [b, z1, l], [a, z0, 0], [b, z1, l], [a, z1, 0]]; for (const [m, z, u] of q) it([...m, z], n, c, [u, z - z0], t); if (i > 1) for (const m of [P[0], P[i - 1], a]) it([...m, z1], [0, 0, 1], ust, [0, 0], 0);
-      C.push(...a, z1, ...b, z1); if (!yuv) C.push(...a, z0, ...b, z0, ...a, z0, ...a, z1); top += l; });
+      C.push(...a, z1, ...b, z1); if (!yuv) C.push(...a, z0, ...b, z0, ...a, z0, ...a, z1); top += l;
+      if (!yuv) for (const m of k.yuz?.[i] || []) { const T = (u, z) => [a[0] + (b[0] - a[0]) * u / l + n[0] * .03, a[1] + (b[1] - a[1]) * u / l + n[1] * .03, z0 + z], q = [T(m.u0, m.z0), T(m.u1, m.z0), T(m.u1, m.z1), T(m.u0, m.z1)], c2 = m.t === 'k' ? [.36, .30, .26] : [.30, .45, .55]; for (const j of [0, 1, 2, 0, 2, 3]) Y2.push(...q[j], ...n, ...c2, 0, 0, 0); for (const j of [0, 1, 2, 3]) C.push(...q[j], ...q[(j + 1) % 4]); } });
   }
   const bK = gl.createBuffer(), bC = gl.createBuffer(), bZ = gl.createBuffer(), vK = gl.createVertexArray(), vC = gl.createVertexArray(), vZ = gl.createVertexArray();
   const bagla = (v, b, dt, p, l) => { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dt), gl.STATIC_DRAW); const ad = l.reduce((s, q) => s + q[1], 0) * 4; let k = 0; for (const [a, n] of l) { const i = gl.getAttribLocation(p, a); if (i >= 0) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, ad, k); } k += n * 4; } };
-  const nK = Y.length / 12, nC = C.length / 3; bagla(vK, bK, Y, pK, [['p', 3], ['n', 3], ['c', 3], ['u', 2], ['t', 1]]); bagla(vC, bC, C, pC, [['p', 3]]); bagla(vZ, bZ, [-.5, -.5, .5, -.5, .5, .5, -.5, -.5, .5, .5, -.5, .5], pZ, [['p', 2]]);
+  const nY = Y.length / 12; for (const v of Y2) Y.push(v); const nK = Y.length / 12, nC = C.length / 3; bagla(vK, bK, Y, pK, [['p', 3], ['n', 3], ['c', 3], ['u', 2], ['t', 1]]); bagla(vC, bC, C, pC, [['p', 3]]); bagla(vZ, bZ, [-.5, -.5, .5, -.5, .5, .5, -.5, -.5, .5, .5, -.5, .5], pZ, [['p', 2]]);
   const dk = gl.createTexture(); let var1 = false;
   // bakış: hedef nokta, uzaklık, yön (derece), eğim (derece)
   const B = { x: 0, y: 0, d: o.S * .95, yon: -28, eg: 36 }; let M = null, bek = 0, kapandi = false;
@@ -34,7 +35,7 @@ function UcBoyut(o) {
   function ciz3(W, H, r) {
     cv.width = Math.round(W * r); cv.height = Math.round(H * r); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.80, .86, .90, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); M = matris(W, H);
     const ku = (p, v, t, n) => { gl.useProgram(p); gl.uniformMatrix4fv(gl.getUniformLocation(p, 'm'), false, M.m); if (p === pZ) gl.uniform1f(gl.getUniformLocation(p, 's'), o.S); gl.bindVertexArray(v); gl.drawArrays(t, 0, n); };
-    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); if (var1) { gl.bindTexture(gl.TEXTURE_2D, dk); ku(pZ, vZ, gl.TRIANGLES, 6); } gl.polygonOffset(1, 1); if (nK) ku(pK, vK, gl.TRIANGLES, nK); gl.disable(gl.POLYGON_OFFSET_FILL); if (nC) ku(pC, vC, gl.LINES, nC);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); if (var1) { gl.bindTexture(gl.TEXTURE_2D, dk); ku(pZ, vZ, gl.TRIANGLES, 6); } gl.polygonOffset(1, 1); if (nY) ku(pK, vK, gl.TRIANGLES, nY); gl.polygonOffset(-.5, -1); if (nK > nY) gl.drawArrays(gl.TRIANGLES, nY, nK - nY); gl.disable(gl.POLYGON_OFFSET_FILL); if (nC) ku(pC, vC, gl.LINES, nC);
   }
   function yazi(x, W, H, r) { // numara ve adlar
     x.setTransform(r, 0, 0, r, 0, 0); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; const yz = (t, p, b) => { x.font = `600 ${b}px -apple-system,system-ui,Roboto,Arial,sans-serif`; x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeText(t, p[0], p[1]); x.fillStyle = '#141414'; x.fillText(t, p[0], p[1]); };

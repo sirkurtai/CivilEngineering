@@ -75,3 +75,6 @@ if(g.hatlar[0].bozuk.size)throw Error('karışık çakışma');if(g.kesif.map(q=
 
 // katlar: üst katta olan, altındakiyle çakışmış sayılmaz; aynı kattakiler sayılır
 {const S=(a,b)=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'K',en:'3',boy:'7',ara:'0',kenar:'0',aci:'',nes:[{x:0,y:0,a:0,...a},{x:.5,y:0,a:0,...b}]}],rows:[]}).hatlar[0].bozuk.size;if(S({},{})!==2||S({},{kat:1})!==0||S({kat:1},{kat:1})!==2)throw Error('kat');}
+
+// kapı yönü: açı ne olursa olsun istenen yöne en yakın yan; kısa yüzde çakışan pencere düşer
+{const {KAPI0:K,kapiOto:o,kapiYon:y,kapiYerles:f}=h,b=(a,s)=>((a-90+90*s)%360+360)%360;for(const a of [0,30,90,-90,175,-140])for(const g of [0,90,180,270]){const d=Math.abs(((b(a,y(g,a))-g+540)%360)-180);if(d>45.01)throw Error('yön '+a+' '+g);}if(o(3,7,90)!==3||o(3,7,-90)!==1||o(7,3,0)!==0||o(7,3,180)!==2)throw Error('oto');const u=f(K,3,7,2.6,3),k=f(K,3,7,2.6,0);if(u[3].length!==3||Math.abs(u[3][0].u0-.698)>.01||k[0].length!==2||k[0][0].t!=='k')throw Error('yerleş '+JSON.stringify(k));if(f([{...K[0],y:1}],3,7,2.6,3)[0].length!==1)throw Error('sağ yüz');}

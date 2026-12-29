@@ -1,5 +1,5 @@
 {
-const SURUM = '1.18';
+const SURUM = '1.19';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -260,11 +260,12 @@ const imza = x => ({ ...x, by: x.by || (demo ? 'o1' : ben), who: x.who || (demo 
 const hucreYaz = v => typeof v === 'number' ? !isFinite(v) ? '' : String(+v.toFixed(3)).replace('.', ',') : String(v ?? '');
 const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Excel formülü sanmasın
 
-const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), dosyaVer: (...q) => dosyaVer(...q), projeAd: () => proje()?.ad || '', degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
+const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), dosyaVer: (...q) => dosyaVer(...q), projeAd: () => proje()?.ad || '', yenile: () => { const y = scrollY; ciz(); scrollTo(0, y); }, degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
   nesSekme(q) { S.ns = q.k2; ciz(); },
   yerGit(q) { const d = S.d?.id === q.d ? S.d : bul(q.d); if (!d) return; if (S.d !== d) ac(d); G.bolge({ h: q.h, i: q.i, gr2: q.gr2 }); },
   yerAc(q, b) { const e = b.parentElement.querySelector('.yn'), d = bul(q.d); if (!d) return; const ac1 = e.hidden; if (ac1) e.innerHTML = G.yerNes(d, q.h); e.hidden = !ac1; b.setAttribute('aria-expanded', ac1); },
+  kapiAc(q) { G.kapiAc(q.n2); },
   nesEkle() { const ad = $('#y-ad').value.trim(), s = G.nesEkle(ad, $('#y-en').value, $('#y-boy').value, $('#y-yuk').value); if (s) return bildir(s); ciz(); bildir(`${ad} listeye eklendi`); },
   nesSil(q) { const geri = G.nesSil(q.n2); ciz(); bildir(`${q.n2} listeden silindi. Haritadakiler duruyor.`, () => { geri(); if (S.tab === 'nesne') ciz(); }); },
   async yedekler() { let l = []; try { l = (await yDepo('readonly', s => s.getAll())).sort((x, y) => y.t - x.t); } catch {} if ($('#yl')) $('#yl').innerHTML = l.map(o => { let n = 0; try { n = Object.values(JSON.parse(o.metin)).filter(x => x && TUR[x.k] && x.k !== 'proje').length; } catch {} return `<div class="kes" style="grid-template-columns:minmax(0,1fr) auto"><span>${h(gunYaz(gun(o.t)))} ${h(new Date(o.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}, ${n} kayıt</span><button data-a="yedekAl" data-y="${h(o.ad)}">Geri getir</button></div>`; }).join('') || '<p class="dim" style="margin-top:8px">Henüz yedek yok.</p>'; },
