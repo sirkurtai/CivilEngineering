@@ -60,3 +60,15 @@ for(const a of[0,30,47,13.7]){const P=h.kose({x:12.345,y:-7.891,a},25,15).map(p=
 {const H=(id,x)=>({id,tur:'yer',ad:id,nesne:'K',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x,y:0,a:0}]}),S=x=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[H('a',0),H('b',x)],rows:[]}).hatlar.map(o=>o.bozuk.size).join();if(S(1)!=='1,1'||S(3)!=='0,0')throw Error('üst üste '+S(1)+' '+S(3));}
 // aralık seçilenden az diye nesne kırmızı olmaz; yalnız üst üste binen ve alandan taşan
 {const S=(y,rows=[])=>h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'K',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x:0,y:0,a:0},{x:0,y,a:0},{x:9,y:0,a:20}]}],rows}).hatlar[0].bozuk.size;if(S(7.26)!==0||S(6.5)!==2)throw Error('aralık '+S(7.26)+' '+S(6.5));}
+// ---- alan birleştirme ve karışık nesneler ----
+{const pc=require('../birlestir.js'),es=(a,b,m)=>{if(Math.abs(a-b)>.12)throw Error(m+' '+a+' '+b)};const D=(x,y,en,boy,a=0)=>h.kose({x,y,a},en,boy).map(p=>({x:+p.x.toFixed(3),y:+p.y.toFixed(3)}));
+let R=h.alanBirlestir([D(5,5,10,10),D(15,5,10,10)],pc);if(R.length!==4||R[0].pr)throw Error('bitişik '+JSON.stringify(R));es(h.alanHes(R),200,'bitişik');
+R=h.alanBirlestir([D(5,5,10,10),D(15.012,3,10,6)],pc);es(h.alanHes(R),160,'1 cm aralık');if(R.length!==6)throw Error('basamak '+R.length);
+R=h.alanBirlestir([D(0,0,10,10),D(30,0,10,10)],pc);es(h.alanHes(R),200,'ayrı');if(new Set(R.map(p=>p.pr)).size!==2||h.icinde({x:15,y:0},R)||!h.icinde({x:30,y:1},R))throw Error('ayrı parça');
+const R2=h.alanBirlestir([R,D(15,0,20,4)],pc);es(h.alanHes(R2),280,'köprü');if(R2[0].pr)throw Error('köprü tek parça olmalı');
+R=h.alanBirlestir([D(0,0,10,10),D(5,0,10,10)],pc);es(h.alanHes(R),150,'üst üste');
+R=h.alanBirlestir([D(0,10,30,10),D(0,-10,30,10),D(-10,0,10,10),D(10,0,10,10)],pc);es(h.alanHes(R),800,'halka');if(h.icinde({x:0,y:0},R))throw Error('ortadaki boşluk alan sayıldı');
+const f=h.yerDoldur(R,3,7,1,0,NaN);if(!f.length||h.yerBozuk(f,3,7,0,0,R).size)throw Error('halkada dizme');
+for(const a of[17,33.69,-41]){const r=a*Math.PI/180,q=D(0,0,20,12,a),w=D(20*Math.cos(r),20*Math.sin(r),20,12,a);R=h.alanBirlestir([q,w],pc);es(h.alanHes(R),480,'eğik '+a);if(R.length!==4)throw Error('eğik köşe '+a+' '+R.length);}
+const g=h.guzHesap({sistem:'yer',k0:'',fiyat:{},hatlar:[{id:'a',tur:'yer',ad:'a',nesne:'Konteyner',en:'3',boy:'7',ara:'1',kenar:'0',aci:'',nes:[{x:0,y:0,a:0},{x:3,y:0,a:0,ad:'Su deposu',en:2,boy:2},{x:2.6,y:5,a:0,ad:'Trafo',en:3,boy:2.5}]}],rows:[]});
+if(g.hatlar[0].bozuk.size)throw Error('karışık çakışma');if(g.kesif.map(q=>q.ad+q.mik).join()!=='Konteyner 3×7 m1,Su deposu 2×2 m1,Trafo 3×2,5 m1')throw Error(g.kesif.map(q=>q.ad+q.mik).join());console.log('ok birleştirme');}

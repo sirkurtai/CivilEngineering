@@ -1,5 +1,5 @@
 {
-const SURUM = '1.12';
+const SURUM = '1.13';
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k, y) { try { return JSON.parse(localStorage.getItem('sd-' + k)) ?? y; } catch { return y; } }, set(k, v) { try { localStorage.setItem('sd-' + k, JSON.stringify(v)); } catch {} } };
@@ -30,6 +30,10 @@ function durum() {
   $('#durum').textContent = demo ? 'Örnek' : dolu ? 'Kaydedilemedi' : 'Telefonda kayıtlı';
 }
 
+// ---- otomatik yedek: sayfa bir şey yazmadan önce, her gün ve her yeni sürümde kayıtların kopyası ayrı yere alınır (son 10) ----
+const ydb = () => new Promise((ok, no) => { const q = indexedDB.open('sd-yedek', 1); q.onupgradeneeded = () => q.result.createObjectStore('y', { keyPath: 'ad' }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const yDepo = async (m, f) => { const b = await ydb(); return new Promise((ok, no) => { const t = b.transaction('y', m), q = f(t.objectStore('y')); t.oncomplete = () => { b.close(); ok(q?.result); }; t.onerror = t.onabort = () => { b.close(); no(t.error); }; }); };
+(async () => { const metin = localStorage.getItem('sd-bekle'), ad = gun() + ' ' + SURUM; if (!metin || metin === '{}' || ls.get('yedekS', '') === ad) return; try { await yDepo('readwrite', s => s.put({ ad, t: Date.now(), metin })); ls.set('yedekS', ad); const l = (await yDepo('readonly', s => s.getAll())).sort((x, y) => y.t - x.t); if (l.length > 10) await yDepo('readwrite', s => { l.slice(10).forEach(o => s.delete(o.ad)); }); } catch {} })();
 // ---- kayıt türleri ----
 const TUR = { isaret: 'Güzergâh ve keşif', boru: 'Boru hattı', kablo: 'Kablo', hacim: 'Kazı, dolgu, asfalt', kot: 'Kot defteri', plan: 'Plankote', mal: 'Malzeme', is: 'İş', iler: 'İlerleme', proje: 'Proje' };
 const kisiler = () => hepsi().filter(x => x.k === 'kisi');
@@ -226,7 +230,7 @@ const EKRAN = {
     <div style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px"><input id="i-${h(x.id)}" inputmode="decimal" placeholder="Bugün yapılan (${h(x.bir)})" aria-label="${h(x.ad)}, bugün yapılan miktar"><button class="main" data-iler="${h(x.id)}">Ekle</button><button data-ac="${h(x.id)}">Aç</button></div></div>`; }).join('')}</div>` : '<p class="dim" style="margin-top:12px">Toplam miktarı ve tarihleriyle bir iş ekle; ekip yaptıkça miktar girer.</p>'}`;
   }
 };
-const altBilgi = () => `<section class="sec"><h2>Kayıtları taşı</h2><p class="dim" style="margin-top:6px">Kayıtlar yalnız bu telefonda durur. Ekipten gelen dosyayı alınca kayıtları seninkilere eklenir. Arada bir dosya gönderip yedek tut.</p><div class="acts"><button class="main" data-a="gonderDosya">Kayıtları gönder</button><button data-a="alDosya">Gelen dosyayı al</button></div><details><summary>Harita anahtarı</summary><p class="dim">Google anahtarını yazarsan harita Google Maps olur. Anahtar yalnız bu telefonda durur.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:8px 0 14px"><label for="google">Google Maps anahtarı<input id="google" autocomplete="off" value="${h(ls.get('google', ''))}"></label><button data-a="google">Kaydet</button></div><p class="dim">Boş kalabilir. Esri hesabı açarsan anahtarını buraya yaz.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px"><label for="esri">Esri anahtarı<input id="esri" autocomplete="off" value="${h(ls.get('esri', ''))}"></label><button data-a="esri">Kaydet</button></div></details><p class="dim" style="margin-top:14px">Sürüm ${SURUM}</p></section>`;
+const altBilgi = () => `<section class="sec"><h2>Kayıtları taşı</h2><p class="dim" style="margin-top:6px">Kayıtlar yalnız bu telefonda durur. Ekipten gelen dosyayı alınca kayıtları seninkilere eklenir. Arada bir dosya gönderip yedek tut.</p><div class="acts"><button class="main" data-a="gonderDosya">Kayıtları gönder</button><button data-a="alDosya">Gelen dosyayı al</button></div><details id="yd"><summary data-a="yedekler">Otomatik yedekler</summary><p class="dim">Kayıtların her gün ve her güncellemede telefonda ayrıca kopyalanır. Geri getirince şimdiki kayıtların değişmez; eksik olan eklenir, farklı olan “(yedek)” adıyla yanına gelir.</p><div id="yl"></div></details><details><summary>Harita anahtarı</summary><p class="dim">Google anahtarını yazarsan harita Google Maps olur. Anahtar yalnız bu telefonda durur.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:8px 0 14px"><label for="google">Google Maps anahtarı<input id="google" autocomplete="off" value="${h(ls.get('google', ''))}"></label><button data-a="google">Kaydet</button></div><p class="dim">Boş kalabilir. Esri hesabı açarsan anahtarını buraya yaz.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px"><label for="esri">Esri anahtarı<input id="esri" autocomplete="off" value="${h(ls.get('esri', ''))}"></label><button data-a="esri">Kaydet</button></div></details><p class="dim" style="margin-top:14px">Sürüm ${SURUM}</p></section>`;
 const yb = ([k, a, b, s]) => `<button data-yeni="${k}"${s ? ` data-sis="${s}"` : ''}><b>${a}</b><span>${b}</span></button>`;
 const NAV = [['takip', 'Takip', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['metraj', 'Metraj', 'M3 8h18v8H3zM7 8v3M11 8v5M15 8v3M19 8v5'], ['kot', 'Kot', 'M12 9v3M7 5h10v4H7zM12 12l-6 9M12 12l6 9M12 12v9'], ['malzeme', 'Malzeme', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'], ['isler', 'İşler', 'M4 6l2 2 3-4M4 15l2 2 3-4M13 6h8M13 15h8']];
 function ust() {
@@ -253,6 +257,12 @@ const korun = v => /^[=+@\t]/.test(v) || /^-[^\d]/.test(v) ? "'" + v : v; // Exc
 
 const G = Guzergah({ get S() { return S; }, get para() { return para(); }, get down() { return down; }, get demo() { return demo; }, $, h, ls, yeniId, taslak, bildir, duzenle: () => duzenle(), dl, uyar, bul, benimMi: d => !d.by || d.by === ben || sahip || demo, serit: () => demoSerit(), defter: () => kay('kot'), degisti: d => { const e = !demo && ls.get('ilk', null); return !!e && e.id === d.id && ozu(e) !== ozu(d); }, boruyaAc: y => { yaz(imza(S.d)); ac({ id: yeniId(), k: 'boru', p: S.pj, ...yeni.boru(), ...y }); bildir('Boru metrajı açıldı, güzergâh kaydedildi.'); } });
 const IS = {
+  async yedekler() { let l = []; try { l = (await yDepo('readonly', s => s.getAll())).sort((x, y) => y.t - x.t); } catch {} if ($('#yl')) $('#yl').innerHTML = l.map(o => { let n = 0; try { n = Object.values(JSON.parse(o.metin)).filter(x => x && TUR[x.k] && x.k !== 'proje').length; } catch {} return `<div class="kes" style="grid-template-columns:minmax(0,1fr) auto"><span>${h(gunYaz(gun(o.t)))} ${h(new Date(o.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))}, ${n} kayıt</span><button data-a="yedekAl" data-y="${h(o.ad)}">Geri getir</button></div>`; }).join('') || '<p class="dim" style="margin-top:8px">Henüz yedek yok.</p>'; },
+  async yedekAl(q) {
+    let v; try { const o = (await yDepo('readonly', s => s.getAll())).find(o => o.ad === q.y); v = { k: Object.values(JSON.parse(o.metin)), t: o.t }; } catch { return bildir('Bu yedek okunamadı.'); } let y = 0, f = 0;
+    for (const x of v.k) { if (!x || !KAYIT[x.k] || !uygun(x)) continue; const e = bekle[x.id]; if (!e) { bekle[x.id] = x; y++; } else if (ozu(e) !== ozu(x) && !['proje', 'kisi', 'iler', 'is', 'mal'].includes(x.k)) { const ad = `${x.ad} (yedek ${gunYaz(gun(v.t))})`; if (Object.values(bekle).some(z => z?.ad === ad && z.p === x.p)) continue; const id = yeniId(); bekle[id] = { ...x, id, ad }; f++; } }
+    dolu = !depola(); ciz(); bildir(dolu ? 'Telefonda yer kalmadı.' : y || f ? `${y} eksik kayıt geri geldi, ${f} eski hâl yanına eklendi.` : 'Yedekteki her şey zaten sende var.');
+  },
   gonderDosya() { const k = Object.values(bekle).filter(Boolean); if (!k.length) return bildir('Gönderilecek kayıt yok.'); dosyaVer('santiye-' + (adim || 'kayit').replace(/[^\p{L}\d_-]+/gu, '-') + '-' + gun() + '.json', JSON.stringify({ tur: 'santiye-defteri', surum: 1, kayit: k }), 'application/json'); },
   alDosya() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (f) icerAl(await f.text()); }; i.click(); },
   google() { ls.set('google', $('#google').value.trim()); ls.set('gsoz', null); G.googleAc(); bildir($('#google').value.trim() ? 'Google anahtarı kaydedildi. Haritayı açınca Google gelecek.' : 'Google anahtarı silindi'); },
@@ -288,10 +298,10 @@ const IS = {
 };
 document.addEventListener('click', e => {
   const n = e.target.closest('[data-n]'); if (n && S.d) { if ($('#p-v').value.trim() !== (S.d.z[S.nok] || '') && !noktaYaz()) return; S.nok = n.dataset.n; hesapla(); return nokta(true); }
-  const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+  const b = e.target.closest('button,summary[data-a]'); if (!b) return; const D = b.dataset;
   if (D.isr) { const i = document.getElementById(D.isr), v = i.value.trim(); i.value = v.startsWith('-') ? v.slice(1) : '-' + v; i.dispatchEvent(new Event('input', { bubbles: true })); return i.focus(); }
   if (D.g) return G.is(D.g, D);
-  if (D.a) return IS[D.a]();
+  if (D.a) return IS[D.a](D);
   if (D.tab) { S.d = null; S.tab = D.tab; if (!demo) ls.set('taslak', null); ciz(); return scrollTo(0, 0); }
   if (D.yeni) return ac({ id: yeniId(), k: D.yeni, p: D.yeni === 'proje' ? '' : S.pj, ...yeni[D.yeni](D.sis) });
   if (D.kisi) { S.kisi = S.kisi === D.kisi ? '' : D.kisi; return ciz(); }
