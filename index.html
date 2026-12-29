@@ -40,8 +40,8 @@ header button{background:#141414;color:#fff;flex:none}
 .pj{display:flex;gap:8px;margin-top:10px}
 main{padding-block:20px 110px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:3px solid var(--sign);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:900px;margin:auto}
-nav button{background:none;border-radius:0;padding:4px 2px;min-height:58px;font-size:14px;display:grid;justify-items:center;gap:2px;color:var(--dim)}
+nav div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:900px;margin:auto}
+nav button{background:none;border-radius:0;padding:4px 0;min-height:58px;font-size:13px;display:grid;justify-items:center;gap:2px;color:var(--dim)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 nav button[aria-current=page]{color:#141414;background:var(--sign)}
 </style>
@@ -66,6 +66,7 @@ nav button[aria-current=page]{color:#141414;background:var(--sign)}
 .pm{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:4px;align-items:end}.pm button{padding:0;min-height:46px}
 .scroll{overflow-x:auto}svg text{font-family:Barlow,sans-serif;fill:var(--ink)}
 .demo{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:18px}.demo button{color:inherit;background:none;text-decoration:underline}
+.nsl{margin-top:12px}.nsn{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 74px 40px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.nsn i{width:20px;height:28px;border:1.5px solid #141414;border-radius:3px}.nsn b{font-weight:600;overflow-wrap:anywhere}.nsn button{padding:0}
 .card{background:var(--soft);padding:16px;border-radius:6px;margin-bottom:22px}
 #toast{position:fixed;inset:auto 16px 84px;max-width:500px;margin:auto;background:var(--ink);color:var(--bg);padding:6px 8px 6px 16px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;z-index:9;min-height:52px}
 #toast button{background:none;text-decoration:underline}
