@@ -1,5 +1,5 @@
 {
-const SURUM = '1.25';
+const SURUM = '1.26';
 const BAG = EKH.linkOku(location.hash), BR = BAG?.b || '', ON = BAG ? `sd-${BR}-${EKH.oz(BAG.pub.ana)}-` : 'sd-'; // birim linkiyle açılınca kayıtlar ayrı yerde durur
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

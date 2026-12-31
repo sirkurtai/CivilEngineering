@@ -358,6 +358,33 @@ function guzHesap(d) {
   let tutar = 0, fiyatsiz = 0; kesif.forEach(q => { const f = N(d.fiyat?.[q.k]); if (isNaN(f)) fiyatsiz++; else tutar += q.tut = f * q.mik; });
   return { hatlar, ozet, anaBul, nok: [...nok.values()], say, kesif, tutar, fiyatsiz, uyari: [...new Set(uyari)], k0 };
 }
+// ---- kablo kesiti: akım taşıma IEC 60364-5-52 B.52.4 ve B.52.5 (yüklü 3 iletken; toprak: D1, 20 °C, hava: E, 30 °C), sıcaklık çarpanı B.52.14 ve B.52.15 ----
+const KSIT = [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
+const KCINS = {
+  NYY: { ad: 'NYY, bakır', ro: .0225, toprak: [24, 30, 38, 50, 64, 82, 98, 116, 143, 169, 192, 217, 243, 280], hava: [25, 34, 43, 60, 80, 101, 126, 153, 196, 238, 276, 319, 364, 430], kt: .89, kh: .79 },
+  YXV: { ad: 'YXV (XLPE), bakır', ro: .0225, toprak: [28, 36, 44, 58, 75, 96, 115, 135, 167, 197, 223, 251, 281, 324], hava: [32, 42, 54, 75, 100, 127, 158, 192, 246, 298, 346, 399, 456, 538], kt: .93, kh: .87 },
+  NAYY: { ad: 'NAYY, alüminyum', ro: .036, enaz: 16, toprak: [18.5, 24, 30, 39, 50, 64, 77, 91, 112, 132, 150, 169, 190, 218], hava: [19.5, 26, 33, 46, 61, 78, 96, 117, 150, 183, 212, 245, 280, 330], kt: .89, kh: .79 }
+}, KSALTER = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600], KPAR = [1, 1, .75, .65, .6];
+// seçilebilecek kesitler, küçükten büyüğe; 240 yetmezse 2-4 kablo yan yana
+const kesitler = (cins, dos) => { const c = KCINS[cins] || KCINS.NYY, k = dos === 'hava' ? c.kh : c.kt, T = dos === 'hava' ? c.hava : c.toprak, L = []; KSIT.forEach((S, i) => { if (S >= (c.enaz || 0)) for (let n = 1; n < 5; n++) if (n === 1 || S >= 95) L.push({ n, S, Iz: T[i] * k * n * KPAR[n] }); }); return L.sort((a, b) => a.n * a.S - b.n * b.S || a.n - b.n); };
+const kesitAd = (q, faz) => `${q.n > 1 ? q.n + ' adet ' : ''}${faz === 1 ? 3 : 4}×${String(q.S).replace('.', ',')}`;
+// kablolar kaynaktan yüke doğru yönlüdür (ilk nokta besler). Her kablonun akımı, ucundaki yük ile oradan çıkan kabloların toplamıdır; gerilim düşümü kaynaktan başlayıp toplanır
+function elkHes(d) {
+  const ln = r => r.x + '|' + r.y, K = new Map(), giren = new Map(), cikan = new Map(), lim = N(d.gd) > 0 ? N(d.gd) : 5;
+  for (const t of d.hatlar) if (t.el) { const P = d.rows.filter(r => r.h === t.id); if (P.length < 2) continue; let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(N(P[i].x) - N(P[i - 1].x), N(P[i].y) - N(P[i - 1].y)); const q = { t, a: P[0], b: P.at(-1), L, el: t.el }; K.set(t.id, q); if (!giren.has(ln(q.b))) giren.set(ln(q.b), q); if (!cikan.has(ln(q.a))) cikan.set(ln(q.a), []); cikan.get(ln(q.a)).push(q); }
+  const ust = q => { const u = giren.get(ln(q.a)); return u === q ? null : u; }, yol = q => { const l = []; for (let u = q; u && !l.includes(u); u = ust(u)) l.push(u); return l; };
+  const yuk = (q, g = new Set()) => { if (q.P !== undefined) return q.P; if (g.has(q)) return 0; g.add(q); q.Po = N0(q.el.kon) * N0(q.el.kw) * (N(q.el.es) >= 0 ? N(q.el.es) : 100) / 100; return q.P = q.Po + (cikan.get(ln(q.b)) || []).reduce((s, w) => s + yuk(w, g), 0); };
+  for (const q of K.values()) {
+    yuk(q); const e = q.el, faz = +e.faz === 1 ? 1 : 3, cos = N(e.cos) > 0 && N(e.cos) <= 1 ? N(e.cos) : .9; Object.assign(q, { faz, cos, ro: (KCINS[e.cins] || KCINS.NYY).ro, Ib: q.P * 1000 / (faz === 1 ? 230 * cos : Math.sqrt(3) * 400 * cos) });
+    q.In = KSALTER.find(v => v >= q.Ib) || Math.ceil(q.Ib); q.C = kesitler(e.cins, e.dos); const m = /^(\d)x([\d.]+)$/.exec(e.elle || ''); q.elle = m ? q.C.find(c => c.n === +m[1] && c.S === +m[2]) : null; q.i = q.elle ? q.C.indexOf(q.elle) : q.C.findIndex(c => c.Iz >= q.In); if (q.i < 0) { q.i = q.C.length - 1; q.yet = 1; }
+  }
+  const du = (q, c = q.C[q.i]) => (q.faz === 1 ? 2 / 230 : Math.sqrt(3) / 400) * q.Ib * q.L * (q.ro * q.cos / c.S + .00008 * Math.sqrt(1 - q.cos ** 2)) / c.n * 100, top = q => yol(q).reduce((s, w) => s + du(w), 0);
+  // sınırı en çok aşan uçtan başla; o yolda, eklenen kesite göre en çok kazandıran kabloyu bir boy büyüt
+  for (let g = 0; g < 4000; g++) { let k = null, m = lim + 1e-9; for (const q of K.values()) if (!q.dur) { const u = top(q); if (u > m) { m = u; k = q; } } if (!k) break; let en = null; for (const w of yol(k)) if (!w.elle) { const j = w.C.findIndex((c, i) => i > w.i && c.Iz >= w.In && c.n * c.S > w.C[w.i].n * w.C[w.i].S && du(w, c) < du(w) - 1e-9); if (j < 0) continue; const c = w.C[j], s = w.C[w.i], kz = (du(w) - du(w, c)) / ((c.n * c.S - s.n * s.S) * Math.max(w.L, .1)); if (!en || kz > en.kz) en = { w, j, kz }; } if (en) en.w.i = en.j; else k.dur = 1; }
+  for (const q of K.values()) { const c = q.C[q.i]; Object.assign(q, { n: c.n, S: c.S, Iz: c.Iz, du: du(q), duT: top(q), ad: `${q.a.n} → ${q.b.n}`, tip: kesitAd({ n: 1, S: c.S }, q.faz) + ' ' + (KCINS[q.el.cins] ? q.el.cins : 'NYY'), uy: [] }); if (c.Iz < q.In - 1e-9) q.uy.push(q.elle ? 'seçtiğin kesit bu akıma küçük' : 'bu akıma yeten kablo yok, yükü böl'); if (q.duT > lim + 1e-9) q.uy.push(`gerilim düşümü %${String(lim).replace('.', ',')} sınırını aşıyor`); if (!q.P) q.uy.push('ucunda henüz yük yok'); }
+  for (const q of K.values()) delete q.C;
+  return { K, lim, giren, cikan };
+}
 // ---- kapı ve pencere: yüzler 0 güney, 1 doğu, 2 kuzey, 3 batı (nesne dönmemişken); n.kp ön yüzün hangi yanda durduğu ----
 const KAPI0 = [{ y: 0, t: 'k', o: .164, g: .9, h: 2.05, b: 0 }, { y: 0, t: 'p', o: .436, g: 1.1, h: .95, b: 1 }, { y: 0, t: 'p', o: .75, g: 1.1, h: .95, b: 1 }];
 // yönü seçilmemiş nesnede ön yüz, uzun kenarlardan güneye bakanı
@@ -371,4 +398,4 @@ function kapiYerles(duz, en, boy, h, kp) {
   for (const q of [...duz].sort((a, b) => (a.t === 'k' ? 0 : 1) - (b.t === 'k' ? 0 : 1))) { const i = (q.y + kp) % 4, L = i % 2 ? boy : en, u0 = Math.max(0, Math.min(L - q.g, q.o * L - q.g / 2)), z0 = q.b, z1 = Math.min(q.b + q.h, h - .02), k = { t: q.t, u0, u1: u0 + q.g, z0, z1 }; if (q.g > L + .001 || z1 - z0 < .15 || Y[i].some(m => m.u0 < k.u1 - .01 && m.u1 > k.u0 + .01 && m.z0 < z1 - .01 && m.z1 > z0 + .01)) continue; Y[i].push(k); }
   return Y;
 }
-if (typeof module !== 'undefined') module.exports = { KAPI0, kapiOto, kapiYan, kapiYon, kapiYerles, alanBirlestir, alanHes, nesOl, sonra, icinde, kose, yerBozuk, yerDoldur, yerYapis, sade, N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
+if (typeof module !== 'undefined') module.exports = { elkHes, kesitler, KAPI0, kapiOto, kapiYan, kapiYon, kapiYerles, alanBirlestir, alanHes, nesOl, sonra, icinde, kose, yerBozuk, yerDoldur, yerYapis, sade, N, F, boyOku, boruKesim, boruHesap, kabloHesap, hacimHesap, kotHesap, planHesap, egri, bakis, yerNokta, utm, utmTers, fotoOturt, koor, farkM, yerKoor, guzHesap };
