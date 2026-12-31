@@ -288,7 +288,7 @@ function guzHesap(d) {
   const nok = new Map(), say = {}, L = new Map(), k0 = koor(d.k0);
   const ekle = (grup, ad, mik, bir) => { if (!(mik > 1e-9)) return; const k = ad + '|' + bir, o = L.get(k) || { k, grup, ad, bir, mik: 0 }; o.mik += mik; L.set(k, o); };
   const BK = 'Boru ve kablo', MN = 'Menhol ve parçalar', KZ = 'Kazı ve dolgu', UY = 'Üst yapı', YR = 'Yerleşim', uyari = []; let kazi = 0, geri = 0, bant = 0;
-  for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id, h: r.h, z: N(r.z), zk: r.zk, ze: r.ze }); else { if (p.tip === 'nokta') p.tip = r.tip; if (isNaN(p.z) && !isNaN(N(r.z))) Object.assign(p, { z: N(r.z), zk: r.zk, ze: r.ze }); } }
+  for (const r of d.rows) { const k = r.x + '|' + r.y, p = nok.get(k); if (!p) nok.set(k, { x: N(r.x), y: N(r.y), n: r.n, tip: r.tip, id: r.id, h: r.h, z: N(r.z), zk: r.zk, ze: r.ze, ...(r.nesne ? { nesne: r.nesne, en: r.en, boy: r.boy, a: r.a || 0 } : {}) }); else { if (p.tip === 'nokta') { p.tip = r.tip; if (r.nesne) Object.assign(p, { nesne: r.nesne, en: r.en, boy: r.boy, a: r.a || 0, n: r.n }); } if (isNaN(p.z) && !isNaN(N(r.z))) Object.assign(p, { z: N(r.z), zk: r.zk, ze: r.ze }); } }
   const parca = new Map(), ozet = { ana: 0, tali: 0, kol: 0 }; // aynı cins, çap ve boydaki borular birlikte kesilir
   const hatlar = d.hatlar.map(t => {
     const kol = []; let sonKl; d.rows.filter(r => r.h === t.id).forEach(r => { const q = { x: N(r.x), y: N(r.y), n: r.n, id: r.id, pr: r.pr, tip: nok.get(r.x + '|' + r.y).tip, nk: nok.get(r.x + '|' + r.y) }; if (!kol.length || (t.tur !== 'alan' && t.tur !== 'yer' && (r.kl || '') !== sonKl)) kol.push([]); sonKl = r.kl || ''; kol.at(-1).push(q); });
@@ -349,7 +349,7 @@ function guzHesap(d) {
     const c = boruKesim(P.l, P.boylar, d.artik !== 'hayir'); let ilk = 1; P.kesim = c;
     [...c.say].sort((a, b) => b[0] - a[0]).forEach(([b, n]) => { const ad = `${P.ad} boru, ${String(b).replace('.', ',')} m boy`; ekle(BK, ad, Math.ceil(n * (1 + N0(d.yedek) / 100) - 1e-9), 'adet'); const q = L.get(ad + '|adet'); if (ilk) { q.m = (q.m || 0) + c.net; q.artan = (q.artan || 0) + c.artan; } ilk = 0; });
   }
-  for (const p of nok.values()) say[p.tip] = (say[p.tip] || 0) + 1;
+  for (const p of nok.values()) { say[p.tip] = (say[p.tip] || 0) + 1; if (p.nesne) ekle(YR, `${p.nesne} ${String(p.en).replace('.', ',')}×${String(p.boy).replace('.', ',')} m`, 1, 'adet'); }
   const m = say.menhol || 0, c = N0(d.men), md = N0(d.mder), tb = N0(d.mtab) / 100;
   if (m) { const pit = c * c * md, be = c * c * Math.min(tb, md); ekle(MN, 'Menhol', m, 'adet'); ekle(MN, 'Menhol kapağı ve çerçevesi', m, 'adet'); ekle(MN, 'Menhol taban betonu', m * be, 'm³'); kazi += m * pit; geri += m * Math.max(0, pit - be - Math.PI * N0(d.mdis) ** 2 / 4 * Math.max(0, md - tb)); }
   for (const [k, a] of [['toplama', 'Toplama noktası'], ['ek', 'Ek odası'], ['handhole', 'Handhole'], ['direk', 'Direk'], ['vana', 'Vana'], ['pano', 'Pano']]) ekle(MN, a, say[k] || 0, 'adet');

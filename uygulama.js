@@ -1,5 +1,5 @@
 {
-const SURUM = '1.24';
+const SURUM = '1.25';
 const BAG = EKH.linkOku(location.hash), BR = BAG?.b || '', ON = BAG ? `sd-${BR}-${EKH.oz(BAG.pub.ana)}-` : 'sd-'; // birim linkiyle açılınca kayıtlar ayrı yerde durur
 const $ = s => document.querySelector(s), ana = $('#ana');
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -243,7 +243,8 @@ const yb = ([k, a, b, s]) => `<button data-yeni="${k}"${s ? ` data-sis="${s}"` :
 const NAV = [['takip', 'Takip', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['metraj', 'Metraj', 'M3 8h18v8H3zM7 8v3M11 8v5M15 8v3M19 8v5'], ['nesne', 'Nesneler', 'M3 5h8v14H3zM14 5h7v6h-7zM14 14h7v5h-7z'], ['kot', 'Kot', 'M12 9v3M7 5h10v4H7zM12 12l-6 9M12 12l6 9M12 12v9'], ['malzeme', 'Malzeme', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'], ['isler', 'İşler', 'M4 6l2 2 3-4M4 15l2 2 3-4M13 6h8M13 15h8']];
 // ---- ekip: müdürün paneli ve birimlerin ekranı ----
 const ekA = () => BAG || ls.get('ekip2', null), ortakMi = d => !!d && (BR ? d.bm === BR : !demo && ekA() && (d.ortak || (d.bm && bul(d.ana)?.ortak)));
-const altSira = ['su', 'elk', 'guc'], altlar = d => { if (demo || !d || d.k && d.k !== 'isaret') return []; const id = d.ana || d.id, a = d.bm ? [bul(id)] : []; if (!d.bm && !hepsi().some(x => x.ana === id)) return []; return [...a, ...altSira.filter(b => b !== d.bm).map(b => bul(id + '-' + b))].filter(Boolean); };
+const suzM = new WeakMap(), suSuz = d => { if (!suzM.has(d)) { const su = new Set(BIRIMLER.su.nes.map(a => a.toLocaleLowerCase('tr'))), H1 = d.hatlar.filter(t => t.tur === 'yer' || t.tur === 'kablo').map(t => t.nes ? { ...t, nes: t.nes.filter(n => !su.has((n.ad || t.nesne || '').toLocaleLowerCase('tr'))) } : t), S1 = new Set(H1.map(t => t.id)); suzM.set(d, { ...d, hatlar: H1, rows: d.rows.filter(r => S1.has(r.h)) }); } return suzM.get(d); };
+const altSira = ['su', 'elk', 'guc'], altlar = d => { const l = altlar1(d); return BR === 'elk' ? l.filter(q => q.bm !== 'su').map(suSuz) : l; }, altlar1 = d => { if (demo || !d || d.k && d.k !== 'isaret') return []; const id = d.ana || d.id, a = d.bm ? [bul(id)] : []; if (!d.bm && !hepsi().some(x => x.ana === id)) return []; return [...a, ...altSira.filter(b => b !== d.bm).map(b => bul(id + '-' + b))].filter(Boolean); };
 const anaAd = d => bul(d.ana)?.ad || 'Çizim', katBul = (ana, b) => bul(ana.id + '-' + b) || G.bosKat(ana, b);
 const katmanlar = d => { if (BR || demo) return []; const m = d.bm ? bul(d.ana) : bul(d.id) || d; return m?.ortak ? [{ id: m.id, ad: 'Benim' }, ...altSira.map(b => ({ id: m.id + '-' + b, ad: BIRIMLER[b].kisa }))] : []; };
 function katmanAc(id) { const m = /^(.*)-(su|elk|guc)$/.exec(id), d = bul(id) || (m && bul(m[1]) ? G.bosKat(bul(m[1]), m[2]) : null); if (!d) return; S.d = kopya(d); ls.set('taslak', S.d); }

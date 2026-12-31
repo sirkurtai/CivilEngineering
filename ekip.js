@@ -3,7 +3,7 @@
 const BIRIMLER = {
   su: { ad: 'Su Tesisatı', kisa: 'Su', rk: '#1763a6', nes: ['Su deposu', 'Manhole', 'Hidrofor'], nok: ['nokta', 'menhol', 'toplama', 'bina', 'catal', 'vana'],
     hat: [['pa', 'Pis su hattı', 'ana', 'pis', '#7a4a1e'], ['pt', 'Pis su bağlantısı', 'tali', 'pis', '#a5713f'], ['ta', 'Temiz su hattı', 'ana', 'temiz', '#1763a6'], ['tt', 'Temiz su bağlantısı', 'tali', 'temiz', '#3f95dd'], ['ya', 'Yağmur suyu hattı', 'ana', 'yagmur', '#0a7f7a'], ['yt', 'Yağmur bağlantısı', 'tali', 'yagmur', '#2fb3a8']] },
-  elk: { ad: 'Elektrik', kisa: 'Elektrik', rk: '#c8201a', nes: ['Trafo', 'Arazi panosu', 'Handhole', 'Aydınlatma direği'], nok: ['nokta', 'pano', 'ek', 'handhole', 'direk'], hat: [['ka', 'Kablo hattı', 'kablo', '', '#c8201a'], ['kk', 'Kablo kanalı', 'kanal', '', '#8a1c6a']] },
+  elk: { ad: 'Elektrik', kisa: 'Elektrik', rk: '#c8201a', nes: ['Trafo', 'Arazi panosu', 'Aydınlatma direği', 'Handhole', 'Ek kutusu'], nok: ['nokta', 'pano', 'ek', 'handhole', 'direk'], hat: [['ka', 'Kablo hattı', 'kablo', '', '#c8201a'], ['kk', 'Kablo kanalı', 'kanal', '', '#8a1c6a']] },
   guc: { ad: 'Güç Kaynakları', kisa: 'Güç', rk: '#b35c00', nes: ['Jeneratör', 'Yakıt tankı', 'Transfer panosu'], nok: ['nokta', 'pano', 'ek', 'handhole'], hat: [['jk', 'Jeneratör kablosu', 'kablo', '', '#b35c00'], ['kk', 'Kablo kanalı', 'kanal', '', '#8a1c6a']] }
 };
 // ---- karşılaştırma ve birleştirme (saf hesap) ----
@@ -15,15 +15,16 @@ const EKH = (() => {
   const temiz = d => { const y = { ...d }; YEREL.forEach(k => delete y[k]); return y; };
   const bol = d => { const { hatlar, rows, ...m } = temiz(d), R = new Map(hatlar.map(t => [t.id, []])); rows.forEach(r => R.get(r.h)?.push(r)); return { m, H: new Map(hatlar.map(t => [t.id, { t, r: R.get(t.id) }])) }; };
   const boy = l => { const son = new Map(); let L = 0; for (const r of l) { const k = r.kl || '', o = son.get(k), x = sayi(r.x), y = sayi(r.y); if (o) L += Math.hypot(x - o[0], y - o[1]); son.set(k, [x, y]); } return +L.toFixed(1); };
-  const ozet = d => { const { m, H } = bol(d), h = {}; for (const [id, q] of H) { const n = {}; (q.t.nes || []).forEach(w => { const a = w.ad || q.t.nesne || 'Nesne'; n[a] = (n[a] || 0) + 1; }); h[id] = [oz(q), q.t.ad, q.t.tur === 'yer' ? 0 : boy(q.r), n, q.r.length, ...(q.t.nes?.length ? [q.t.nes.map(w => oz(w).slice(-6))] : [])]; } return { m: oz(m), h }; };
+  const ozet = d => { const { m, H } = bol(d), h = {}; for (const [id, q] of H) { const n = {}; (q.t.nes || []).forEach(w => { const a = w.ad || q.t.nesne || 'Nesne'; n[a] = (n[a] || 0) + 1; }); const gx = new Set(); q.r.forEach(r => { const k = r.x + '|' + r.y; if (r.nesne && !gx.has(k)) { gx.add(k); n[r.nesne] = (n[r.nesne] || 0) + 1; } }); h[id] = [oz(q), q.t.ad, q.t.tur === 'yer' ? 0 : boy(q.r), n, q.r.length, ...(q.t.nes?.length ? [q.t.nes.map(w => oz(w).slice(-6))] : [])]; } return { m: oz(m), h }; };
   const ayni = (a, b) => !!a && !!b && a.m === b.m && Object.keys(a.h).length === Object.keys(b.h).length && Object.keys(a.h).every(k => a.h[k][0] === b.h[k]?.[0]);
   // iki hâl arasındaki farkın okunur listesi: [yazı, hat]
   const m1 = v => String(+v.toFixed(1)).replace('.', ',') + ' m';
   function fark(a, b) {
-    const Y = [], nes = (id, x, y, ad) => { let v = 0; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) { const f = (y[k] || 0) - (x[k] || 0); if (f) { v = 1; Y.push([`${Math.abs(f)} ${k} ${f > 0 ? 'eklendi' : 'silindi'}`, id]); } } return v; }; a ||= { h: {} };
-    for (const [id, q] of Object.entries(b.h)) { const e = a.h[id]; if (e?.[0] === q[0]) continue; if (!e) { if (!nes(id, {}, q[3], q[1]) && q[4]) Y.push([`${q[1]} eklendi` + (q[2] ? ', ' + m1(q[2]) : ''), id]); continue; } const n = nes(id, e[3], q[3], q[1]); if (e[2] !== q[2]) Y.push([e[2] ? `${q[1]}: ${m1(e[2])} yerine ${m1(q[2])}` : `${q[1]} çizildi, ${m1(q[2])}`, id]); else if (!n) Y.push([e[1] !== q[1] ? `${e[1]} adı ${q[1]} oldu` : `${q[1]} düzenlendi`, id]); }
-    for (const [id, e] of Object.entries(a.h)) if (!b.h[id]) { if (!nes(id, e[3], {}, e[1])) Y.push([`${e[1]} silindi`, '']); } return Y;
-  }
+    const Y = [], T = new Map(); a ||= { h: {} }; // nesneler tür tür, bütün hatların toplamı üzerinden sayılır
+    const say = (id, x = {}, y = {}) => { let v = 0; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) { const f = (y[k] || 0) - (x[k] || 0); if (f) { v = 1; const e = T.get(k) || [0, '']; T.set(k, [e[0] + f, f > 0 ? id : e[1]]); } } return v; };
+    for (const [id, q] of Object.entries(b.h)) { const e = a.h[id]; if (e?.[0] === q[0]) continue; const v = say(id, e?.[3], q[3]); if (!e) { if (q[2] || (!v && q[4])) Y.push([`${q[1]} eklendi` + (q[2] ? ', ' + m1(q[2]) : ''), id]); } else if (e[2] !== q[2]) Y.push([e[2] ? `${q[1]}: ${m1(e[2])} yerine ${m1(q[2])}` : `${q[1]} çizildi, ${m1(q[2])}`, id]); else if (!v) Y.push([e[1] !== q[1] ? `${e[1]} adı ${q[1]} oldu` : `${q[1]} düzenlendi`, id]); }
+    for (const [id, e] of Object.entries(a.h)) if (!b.h[id]) { const v = say('', e[3], {}); if (e[2] || !v) Y.push([`${e[1]} silindi`, '']); }
+    return [...[...T].filter(([, q]) => q[0]).map(([k, q]) => [`${Math.abs(q[0])} ${k} ${q[0] > 0 ? 'eklendi' : 'silindi'}`, q[0] > 0 ? q[1] : '']), ...Y]; }
   // üçlü birleştirme: t0 son ortak hâlin özeti. Yalnız bir tarafta değişen o taraftan, ikisinde de değişen yeni olandan alınır; silinen, öbür tarafta değiştiyse kalır
   // aynı listeye iki taraf da nesne koyduysa ikisininki de kalır, silinen silinir
   const nesBir = (a, b, t) => { if (!a.t.nes || !b.t.nes) return yeni1(a, b, t); const T = new Set(t?.[5] || []), k = w => oz(w).slice(-6), B1 = new Set(b.t.nes.map(k)), A1 = new Set(a.t.nes.map(k)), g = yeni1(a, b, t); return { ...g, t: { ...g.t, nes: [...b.t.nes.filter(w => A1.has(k(w)) || !T.has(k(w))), ...a.t.nes.filter(w => !B1.has(k(w)) && !T.has(k(w)))] } }; }; let yy = false; const yeni1 = (a, b) => yy ? a : b;
